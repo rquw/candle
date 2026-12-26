@@ -287,14 +287,35 @@ function flagge(l) {
 
 function zeile(sch, text, em, l) {
   sch.mal(text + (l && flagge(l) ? l : ''), (x, b, h) => {
+    sch.flagge = null
     const f = l && flagge(l), fb = f ? em * 1.05 : 0
     x.font = `${em}px Franklin`
     const w = x.measureText(text).width + (f ? fb + em * 0.42 : 0), k = Math.min(1, b * 0.98 / w)
     x.translate(b / 2 - w * k / 2, h / 2 + em * 0.34 * k)
     x.scale(k, k)
     x.fillText(text, 0, 0)
-    if (f) x.drawImage(f, w - fb, -em * 0.72, fb, fb * 0.75)
+    if (f) sch.flagge = { bild: f, x: w * k / 2 - fb * k / 2, y: (0.72 * em - fb * 0.375 - em * 0.34) * k, b: fb * k }
   })
+}
+
+// hängt extra und kriegt kein kerzenlicht ab, sonst schaut österreich aus wie spanien
+function flaggeHaengen(sch) {
+  const f = sch.flagge, m = sch.stoff ??= new THREE.Mesh(new THREE.PlaneGeometry(1, 0.75), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false }))
+  if (!m.parent) { m.renderOrder = 2; szene.add(m) }
+  m.visible = !!f && sch.m.visible
+  if (!m.visible) return
+  if (m.bild !== f.bild) {
+    m.bild = f.bild
+    m.material.map?.dispose()
+    const t = m.material.map = new THREE.Texture(f.bild)
+    t.colorSpace = THREE.SRGBColorSpace
+    t.needsUpdate = m.material.needsUpdate = true
+  }
+  const s = sch.m.scale.x
+  m.position.copy(sch.m.position)
+  m.position.x += f.x * s; m.position.y += f.y * s; m.position.z += 0.03
+  m.scale.setScalar(f.b * s)
+  m.material.color.setScalar(mix(0.8, 0.45, nacht))
 }
 
 function grosseZahl(text) {
@@ -372,6 +393,8 @@ function beschriften(w) {
     unterzeile.m.visible = hand.m.visible = false
   }
 
+  for (const x of [kopfzeile, unterzeile]) flaggeHaengen(x)
+
   const eilt = an ? weich(0.14, 0.03, w) : 0
   for (const x of schilder) {
     x.m.material.color.copy(creme)
@@ -422,7 +445,7 @@ setInterval(() => { if (document.hidden && s) ecken(an ? wachs() : 0) }, 1000)
 // ---- foto für die zeitung ----
 
 function knipsen() {
-  for (const x of schilder) x.m.visible = false     // die uhr hat auf dem foto nix verloren
+  for (const x of schilder) { x.m.visible = false; if (x.stoff) x.stoff.visible = false }     // die uhr hat auf dem foto nix verloren
   r.render(szene, kamera)
   const [x, y] = px(0, kerze.dochtY() + 0.5, 0), c = document.createElement('canvas'), k = leinwand.width / innerWidth
   const b = Math.min(innerWidth, innerHeight * 0.62) * 0.96, h = b / 1.4
