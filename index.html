@@ -26,7 +26,8 @@ body.aus { color: #93a3c4 }
 .da #c { opacity: 1 }
 svg { width: 19px; height: 19px; fill: currentColor; display: block }
 .ecke { position: fixed; bottom: var(--rand); display: flex; align-items: center; gap: 7px; opacity: .72; pointer-events: none; font-variant-numeric: tabular-nums; transition: color 1.5s }
-#links { left: 18px }
+#links { left: 18px; white-space: nowrap }
+body:not(.aus) #links { pointer-events: auto; padding: 10px 10px 10px 0; margin: -10px 0; cursor: default }
 #rechts { right: 18px }
 #warte { left: 50%; bottom: 17vh; transform: translateX(-50%) scale(1.5); opacity: 1 }
 body:not(.da) .ecke, .bann .ecke { display: none }
@@ -84,6 +85,10 @@ body:not(.da) .ecke, .bann .ecke { display: none }
 @keyframes nein { 15%, 55% { transform: translate(calc(-50% - 11px), 0) rotate(-2.4deg) } 35%, 75% { transform: translate(calc(-50% + 11px), 0) rotate(.2deg) } }
 #check { position: fixed; left: 50%; bottom: calc(var(--rand) + 40px); transform: translateX(-50%) }
 #vorlesen { position: absolute; clip-path: inset(50%) }
+#zeiger { position: fixed; z-index: 9; left: 0; top: 0; pointer-events: none; will-change: transform }
+.maus, .maus * { cursor: none !important }
+.tropf { position: fixed; z-index: 8; margin-left: -2px; border-radius: 50% 50% 50% 50% / 65% 65% 38% 38%; background: #ffe28a; box-shadow: 0 0 9px 2px #ff7a18; pointer-events: none; animation: tropf .85s cubic-bezier(.55, 0, .95, .6) forwards }
+@keyframes tropf { 45% { background: #ffb03a } to { transform: translateY(230px); background: #a02408; box-shadow: 0 0 5px 0 #a0240800; opacity: 0 } }
 #nix { padding: 40vh 0; text-align: center }
 </style>
 </head>

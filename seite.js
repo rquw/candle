@@ -7,6 +7,7 @@ import { motte } from './schachtel.js'
 import { bauTon } from './ton.js'
 import { verbinden } from './netz.js'
 import { bauChronik } from './chronik.js'
+import { bauZeiger } from './zeiger.js'
 
 const $ = q => document.querySelector(q)
 const lade = window.LADE || (x => x)
@@ -216,8 +217,6 @@ leinwand.addEventListener('pointermove', e => {
   if (e.pointerId === zieht) {
     const alle = e.getCoalescedEvents?.() ?? []     // schnelle striche haben mehr punkte als bilder
     for (const q of alle.length ? alle : [e]) streichen.zieh(q.clientX, q.clientY - halt(e), q.timeStamp)
-  } else if (e.pointerType === 'mouse') {
-    leinwand.style.cursor = { kerze: frei() > 0 ? 'not-allowed' : 'pointer', zeitung: 'pointer', holz: 'grab' }[wo(e.clientX, e.clientY)] || ''
   }
 })
 for (const n of ['pointerup', 'pointercancel']) leinwand.addEventListener(n, e => { ton.auf(); if (e.pointerId === zieht) { zieht = null; streichen.hoch() } })
@@ -409,13 +408,35 @@ function beschriften(w) {
 // ---- ecken, titel, icon ----
 
 const links = $('#links b'), rechts = $('#rechts b'), oben = $('#jetzt b')
-let letzteEcke = 0
+let letzteEcke = 0, genau = false, genauUhr = 0
+
+// 26. dez 19:32, und beim drüberfahren (am handy antippen) wie lang das her ist
+function seit(ms) {
+  const d = new Date(ms), jahr = d.getFullYear() !== new Date().getFullYear()
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(jahr && { year: 'numeric' }) }) + ', ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+}
+function lang(ms) {
+  const x = Math.max(0, Math.floor(ms / 1000))
+  const teile = [[Math.floor(x / 86400), 'd'], [Math.floor(x / 3600) % 24, 'h'], [Math.floor(x / 60) % 60, 'min'], [x % 60, 's']]
+  return teile.filter(([n]) => n).map(([n, e]) => n + e).join(' ') || '0s'
+}
+function genauer(an, wieLang) {
+  clearTimeout(genauUhr)
+  genau = an
+  letzteEcke = 0
+  if (wieLang) genauUhr = setTimeout(genauer, wieLang, false)
+}
+const ecke = $('#links')
+ecke.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') genauer(true) })
+ecke.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') genauer(false) })
+ecke.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') genauer(!genau, 5000) })
+
 function ecken(w) {
   if (performance.now() - letzteEcke < 200 || !s) return
   letzteEcke = performance.now()
   document.body.classList.toggle('aus', !an)
   document.body.classList.toggle('offline', !verbunden)
-  links.textContent = an ? uhr(Math.max(0, jetzt() - s.g) / 1000) : s.x.toLocaleString('en-US')
+  links.textContent = an ? (genau ? 'Burning for ' + lang(jetzt() - s.g) : 'Burning since ' + seit(s.g)) : s.x.toLocaleString('en-US')
   rechts.textContent = s.n.toLocaleString('en-US')
   if (chronik.offen) { oben.textContent = an ? uhr(w * s.d, true) : `OUT ${uhr(Math.max(0, jetzt() - s.aus) / 1000)}`; chronik.tick() }
   const titel = bann ? 'no autoclickers' : an ? `${uhr(w * s.d)} until the internet’s candle goes out` : `OUT SINCE ${wann(s.aus - versatz)}`
@@ -553,4 +574,11 @@ function bild(ms) {
   }
 }
 
+bauZeiger({
+  flamme() {
+    const y = kerze.dochtY(), [x, unten] = px(0.12, y, 0), [, oben] = px(0.12, y + 4.4 * kraft, 0), [, cm] = px(0.12, y - 1, 0)
+    return { x, unten, oben, cm: cm - unten, kraft: chronik.voll || zeitung.offen ? 0 : kraft }
+  },
+  weg: () => zieht !== null       // da hat man eh das holz in der hand
+})
 r.setAnimationLoop(bild)
