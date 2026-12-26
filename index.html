@@ -35,13 +35,15 @@ body:not(.da) .ecke, .bann .ecke { display: none }
 .wennaus, .aus .wennan, .wennoffline, .offline .wennonline { display: none }
 .aus .wennaus, .offline .wennoffline { display: block }
 .offline #rechts b { display: none }
-#laut, #verlauf { position: fixed; z-index: 6; top: var(--oben); padding: 10px; border: 0; background: none; color: inherit; opacity: .6; cursor: pointer }
+#laut, #verlauf, #about { position: fixed; z-index: 6; top: var(--oben); padding: 10px; border: 0; background: none; color: inherit; opacity: .6; cursor: pointer }
 #laut { right: 8px }
 #verlauf { left: 8px; opacity: .85 }
-#verlauf svg { width: 23px; height: 23px; margin: -2px }
+#about { left: 48px; opacity: .85 }
+.liest #about, .bann #about { display: none }
+#verlauf svg, #about svg { width: 23px; height: 23px; margin: -2px }
 [hidden] { display: none !important }
-#laut .x, #laut.stumm .w, .zu, .liest .auf { display: none }
-#laut.stumm .x, .liest .zu { display: block }
+#laut .x, #laut.stumm .w, .zu, .liest .auf, .erklaert #about .auf { display: none }
+#laut.stumm .x, .liest .zu, .erklaert #about .zu { display: block }
 :focus-visible { outline: 2px solid currentColor }
 #plus { position: fixed; font-size: 30px; color: #ffe2ad; opacity: 0; pointer-events: none; text-shadow: 0 0 18px #ff8a1f }
 #plus.hoch { animation: hoch 1.7s cubic-bezier(.1, .7, .3, 1) }
@@ -84,7 +86,7 @@ body:not(.da) .ecke, .bann .ecke { display: none }
 #name.nein label, #name.nein input { color: #b3200e; border-color: #b3200e }
 @keyframes nein { 15%, 55% { transform: translate(calc(-50% - 11px), 0) rotate(-2.4deg) } 35%, 75% { transform: translate(calc(-50% + 11px), 0) rotate(.2deg) } }
 #check { position: fixed; left: 50%; bottom: calc(var(--rand) + 40px); transform: translateX(-50%) }
-#vorlesen { position: absolute; clip-path: inset(50%) }
+#vorlesen, #erklaerung { position: absolute; clip-path: inset(50%) }
 #zeiger { position: fixed; z-index: 9; left: 0; top: 0; pointer-events: none; will-change: transform }
 .maus, .maus * { cursor: none !important }
 .tropf { position: fixed; z-index: 8; margin-left: -2px; border-radius: 50% 50% 50% 50% / 65% 65% 38% 38%; background: #ffe28a; box-shadow: 0 0 9px 2px #ff7a18; pointer-events: none; animation: tropf .85s cubic-bezier(.55, 0, .95, .6) forwards }
@@ -117,6 +119,11 @@ body:not(.da) .ecke, .bann .ecke { display: none }
   <svg class="auf" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.890 3.890.070.140L9 12H6c0-3.870 3.130-7 7-7s7 3.130 7 7-3.130 7-7 7c-1.930 0-3.680-.790-4.940-2.060l-1.420 1.420A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.280 2.540.720-1.210-3.500-2.080V8H12z"/></svg>
   <svg class="zu" viewBox="0 0 24 24"><path d="M19 6.410 17.590 5 12 10.590 6.410 5 5 6.410 10.590 12 5 17.590 6.410 19 12 13.410 17.590 19 19 17.590 13.410 12z"/></svg>
 </button>
+<button id="about" aria-label="about" aria-expanded="false" aria-controls="erklaerung">
+  <svg class="auf" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
+  <svg class="zu" viewBox="0 0 24 24"><path d="M19 6.410 17.590 5 12 10.590 6.410 5 5 6.410 10.590 12 5 17.590 6.410 19 12 13.410 17.590 19 19 17.590 13.410 12z"/></svg>
+</button>
+<p id="erklaerung" hidden>This is the internet’s candle. Everyone can click it to keep it from going out. If nobody clicks in time, it goes out, and you and everyone else will have to try to relight it. Please keep it alive for as long as possible. <b>I know you can do it.</b></p>
 <section id="chronik" aria-label="history">
   <button id="jetzt" aria-label="back to the candle">
     <svg class="wennan" viewBox="0 0 24 24"><path d="M12.6 1.5c.9 4.3 5.9 7.2 5.9 12.6a6.5 6.5 0 0 1-13 0c0-3 1.6-4.6 2.7-6.5.5 1.5 1.1 2.3 2 2.8-.3-3.500.4-6.500 2.400-8.900z"/></svg>

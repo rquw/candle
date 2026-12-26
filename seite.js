@@ -50,7 +50,8 @@ const kopfzeile = new Schild(szene, S.putzN, poren, 21, 2, 0.45)
 const zahl = new Schild(szene, S.putzN, poren, 21, 6.2)
 const unterzeile = new Schild(szene, S.putzN, poren, 21, 1.8, 0.4)
 const hand = new Schild(szene, S.putzN, null, 6.6, 4.4)
-const schilder = [kopfzeile, zahl, unterzeile, hand]
+const wandtext = new Schild(szene, S.putzN, poren, 21, 14, 0.3)
+const schilder = [kopfzeile, zahl, unterzeile, hand, wandtext]
 
 let schick = () => {}
 const streichen = bauStreichen({
@@ -331,6 +332,38 @@ function grosseZahl(text) {
   })
 }
 
+// ---- about, steht statt der uhr an der wand ----
+
+let erklaert = location.hash === '#about'
+function erklaeren(an) {
+  erklaert = an
+  document.body.classList.toggle('erklaert', an)
+  $('#about').ariaExpanded = String(an)
+  $('#erklaerung').hidden = !an
+  try { history.replaceState(history.state, '', an ? '#about' : location.pathname + location.search) } catch {}
+}
+$('#about').onclick = () => { ton.auf(); erklaeren(!erklaert); ton.spiel('blatt', { laut: 0.3, tempo: 1.6 }) }
+addEventListener('keydown', e => { if (e.key === 'Escape' && erklaert && !chronik.offen) erklaeren(false) })
+addEventListener('hashchange', () => erklaeren(location.hash === '#about'))
+if (erklaert) erklaeren(true)
+
+function wandtextMalen() {
+  const ende = $('#erklaerung b').textContent, text = $('#erklaerung').textContent.replace(ende, '').trim()
+  wandtext.mal('about', (x, b) => {
+    const em = 1.27
+    x.font = em + 'px Franklin'
+    x.textAlign = 'center'
+    let zeile = '', y = em
+    for (const w of text.split(/\s+/)) {
+      if (x.measureText(zeile + w).width > b * 0.98) { x.fillText(zeile.trim(), b / 2, y); y += em * 1.3; zeile = '' }
+      zeile += w + ' '
+    }
+    x.fillText(zeile.trim(), b / 2, y)
+    x.font = '1.75px Franklin'
+    x.fillText(ende, b / 2, y + 2.5)
+  })
+}
+
 function handMalen(sek) {
   const zu = sek > 0
   hand.mal(zu ? 'z' + uhr(sek) : 'h', (x, b, h) => {
@@ -392,6 +425,14 @@ function beschriften(w) {
     unterzeile.m.visible = hand.m.visible = false
   }
 
+  // wer grad feuer hat soll nicht lesen
+  wandtext.m.visible = erklaert && !bann && streichen.modus !== 'feuer'
+  if (wandtext.m.visible) {
+    wandtextMalen()
+    for (const x of [kopfzeile, zahl, unterzeile, hand]) x.m.visible = false
+    const g = eng * mix(1, 1.16, breit)
+    wandtext.ort(0, anWand(mix(0.855, 0.93, breit)) - 7 * g, g)
+  }
   for (const x of [kopfzeile, unterzeile]) flaggeHaengen(x)
 
   const eilt = an ? weich(0.14, 0.03, w) : 0
