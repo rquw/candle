@@ -8,6 +8,7 @@ import { bauTon } from './ton.js'
 import { verbinden } from './netz.js'
 import { bauChronik } from './chronik.js'
 import { bauZeiger } from './zeiger.js'
+import { bauChat } from './chat.js'
 
 const $ = q => document.querySelector(q)
 const lade = window.LADE || (x => x)
@@ -67,11 +68,13 @@ const streichen = bauStreichen({
 const zeitung = bauZeitung({ szene, kamera, ton, motte })
 const chronik = bauChronik({ lade, ton, jetzt, schick: (...a) => schick(...a), foto: t => zeitung.vom === t ? foto : null })
 
+const chat = bauChat({ lade, ton, schick: (...a) => schick(...a) })
+
 // ---- was grad passiert ----
 
 let t = 0, sicht = 0, sichtZiel = 0, sichtAb = 0, sichtTempo = 1
-let kraft = 0, an = false, tod = -99, geburt = -99, blitz = 0, zuck = 0, nacht = 0, iris = 1, glimmen = 0, wackel = 0
-let wSicht = 0, wTempo = 0, ichWars = -1e9, knips = -1, foto = null, neueZeitung = null, extraAb = 0, fremdLaut = 0, nein = 0
+let kraft = 0, an = false, tod = -99, geburt = -99, blitz = 0, zuck = 0, nacht = 0, iris = 1, glimmen = 0, wackel = 0, eigeneKlicks = 0
+let wSicht = 0, wTempo = 0, ichWars = -1e9, knips = -1, foto = null, neueZeitung = null, extraAb = 0, nein = 0
 
 function sterben(sofort) {
   an = false
@@ -101,6 +104,48 @@ function wiederAn() {
   wackel = 0.5
 }
 
+// jeder klick von wem anderen ist ein tick und ein ring an der wand. bei hundert in der sekunde wirds ein feines rieseln
+const ringe = [], ringForm = new THREE.PlaneGeometry(1, 1)
+function ring(stark) {
+  let q = ringe.find(q => t > q.bis)
+  if (!q) {
+    if (ringe.length > 11) return
+    const m = new THREE.Mesh(ringForm, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { u: { value: 0 }, a: { value: 0 } },
+      vertexShader: 'varying vec2 v; void main(){ v = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'varying vec2 v; uniform float u, a; void main(){ float d = length(v), r = .12 + .8 * u, b = mix(.05, .16, u); gl_FragColor = vec4(1., .5, .16, 1.) * exp(-pow((d - r) / b, 2.)) * a * smoothstep(1., .85, d); }'
+    }))
+    m.renderOrder = 1
+    m.scale.setScalar(30)
+    szene.add(m)
+    ringe.push(q = { m })
+  }
+  Object.assign(q, { ab: t, bis: t + 0.75, stark })
+}
+function ringeZeigen() {
+  for (const q of ringe) {
+    q.m.visible = t < q.bis
+    if (!q.m.visible) continue
+    const k = (t - q.ab) / 0.75
+    q.m.position.set(0.12, kerze.dochtY() + 1.6, WAND + 0.4)
+    q.m.material.uniforms.u.value = 1 - (1 - k) ** 2
+    q.m.material.uniforms.a.value = q.stark * (1 - k) ** 1.5
+  }
+}
+let tickRate = 0, tickZeit = 0
+function pulse(n) {
+  if (n < 1) return
+  const jetzt = performance.now()
+  tickRate = tickRate * Math.exp(-(jetzt - tickZeit) / 1000) + n
+  tickZeit = jetzt
+  const leise = 1 / Math.sqrt(1 + tickRate / 3), wieviele = Math.min(n, 4)
+  for (let i = 0; i < wieviele; i++) setTimeout(() => {
+    ton.spiel('tick' + (1 + Math.floor(Math.random() * 2)), { laut: 0.5 * leise, tempo: 0.92 + Math.random() * 0.16, pan: (Math.random() - 0.5) * 0.7 })
+    ring(0.34 * leise)
+    zuck = Math.max(zuck, 0.22 * leise)
+  }, i * 45 + Math.random() * 40)
+}
+
 function fremdeStriche(n) {
   for (let i = 0; i < Math.min(7, n); i++) setTimeout(() => {
     const z = mix(-10, 2, Math.random()), b = (kamera.position.z - z) * Math.tan(0.297) * Math.min(1.5, kamera.aspect)
@@ -120,9 +165,10 @@ function neuerStand(m) {
   if (m.an) meinDocht = false
   if (!m.an && an && !meinDocht && performance.now() - ichWars > 1500) sterben()
   if (m.an && !an) { streichen.geistWeg(true); wiederAn() }
-  if (m.an && vor.an && m.k > vor.k + 60 && performance.now() - meinKlick > 1500) {
-    zuck = Math.max(zuck, 0.5)
-    if (t - fremdLaut > 0.6) { fremdLaut = t; ton.spiel('fauch', { laut: 0.16, tempo: 1.2 }) }
+  if (m.an && vor.an && m.i > vor.i) {
+    const meine = Math.min(eigeneKlicks, m.i - vor.i)
+    eigeneKlicks -= meine
+    pulse(m.i - vor.i - meine)
   }
   if (!m.an && !vor.an && m.x > vor.x) {
     const andere = m.x - vor.x - eigeneStriche
@@ -130,6 +176,7 @@ function neuerStand(m) {
     if (andere > 0) fremdeStriche(andere)
   }
   if (!m.an && m.c) streichen.kasten.chance(m.c)
+  chat.leute(m.n, m.ca)
 }
 
 schick = verbinden(m => {
@@ -137,6 +184,8 @@ schick = verbinden(m => {
     verbunden = true
     sperre = m.sperre ?? sperre
     if (m.brennt) streichen.brennt = m.brennt
+    chat.ab(m.chatAb)
+    chat.nochmal()
     const erst = !s
     neuerStand(m)
     if (erst) {
@@ -165,6 +214,7 @@ schick = verbinden(m => {
     else zeitung.setz(m.z)
   }
   if (m.a === 'klopf' && !document.hidden) klopf(m.x, m.y, 0.55, m.l)
+  if (m.a.startsWith('chat')) chat.nimm(m)
   if (m.a === 'chronik') chronik.nimm(m)
   if (m.a === 'name') nameAntwort(m.ok)
   if (m.a === 'bann') { versatz = m.t - Date.now(); bann = m; document.body.className = 'da bann' }
@@ -225,6 +275,7 @@ function klick(e) {
   Object.assign(s, { w: 1, t: jetzt(), k: jetzt(), l: '' })
   du.klick = jetzt()
   meinKlick = performance.now()
+  eigeneKlicks++
   blitz = Math.max(blitz, 0.75)
   zuck = 1
   ton.spiel('fauch', { laut: 0.75, tempo: 0.95 + Math.random() * 0.1 })
@@ -234,7 +285,11 @@ function klick(e) {
 
 const ABSAGEN = { mensch: 'humans only', pause: 'let someone else save it', vpn: 'no vpn please' }
 function antwortAufKlick(m) {
-  if (m.nein) { absage = ABSAGEN[m.nein] || ''; absageBis = t + 3; nein = 1; plus = 0; return }
+  if (m.nein) { absage = ABSAGEN[m.nein] || ''; absageBis = t + 3; nein = 1; plus = 0; eigeneKlicks = 0; return }
+  if (plus && !m.zu) {
+    if (!kannKlicken) { kannKlicken = true; try { localStorage.kannKlicken = '1' } catch {} }
+    absage = 'you saved it for everyone'; absageBis = t + 3.5
+  }
   if (plus > 0.5 && !m.zu) {
     const p = $('#plus'), [x, yy] = px(4.4, SOCKEL + HOCH + 1, 0)
     p.textContent = '+' + uhr(plus, plus < 60)
@@ -459,16 +514,25 @@ addEventListener('keydown', e => { if (e.key === 'Escape') erklaeren(false) })
 addEventListener('hashchange', () => erklaeren(location.hash === '#about'))
 erklaeren(location.hash === '#about')
 
+// wer zum ersten mal da ist kriegt den zettel von selber
+let kannKlicken = false
+try {
+  kannKlicken = localStorage.kannKlicken === '1'
+  if (!localStorage.warda) { localStorage.warda = '1'; zettel.hidden = false }
+} catch {}
+
 function handMalen(sek) {
   const zu = sek > 0
-  hand.mal(zu ? 'z' + uhr(sek) : 'h', (x, b, h) => {
+  const wort = !zu && an && !kannKlicken      // wer noch nie geklickt hat kriegts dazugeschrieben
+  hand.mal(zu ? 'z' + uhr(sek) : wort ? 'w' : 'h', (x, b, h) => {
     x.save()
-    const k = zu ? 0.0031 : 0.0046
+    const k = zu ? 0.0031 : wort ? 0.0040 : 0.0046
     x.globalAlpha = zu ? 0.3 : 1
-    x.translate(b / 2 - 610 * k, zu ? 1.75 : h / 2 + 283 * k)
+    x.translate(b / 2 - 610 * k, zu ? 1.75 : wort ? 2.35 : h / 2 + 283 * k)
     x.scale(k, -k)
     x.fill(HAND)
     x.restore()
+    if (wort) { x.font = '1.7px Franklin'; x.textAlign = 'center'; return x.fillText('click!', b / 2, 4.05) }
     if (!zu) return
     x.font = '1.75px Franklin'; x.textAlign = 'center'
     x.fillText(uhr(sek), b / 2, 3.55)
@@ -503,6 +567,7 @@ function beschriften(w) {
     zeile(kopfzeile, 'the internet’s candle goes out in', 1.06)
     grosseZahl(uhr(w * s.d, true), w * s.d)
     if (t < absageBis) zeile(unterzeile, absage, 1.15)
+    else if (!kannKlicken) zeile(unterzeile, 'click the candle to keep it burning', 1.05)
     else zeile(unterzeile, 'time since last click  ' + uhr(Math.max(0, jetzt() - s.k) / 1000), 0.92, s.l)
     handMalen(Math.ceil(frei()))
     hand.m.visible = sicht < 0.12 && !du.farm
@@ -523,6 +588,7 @@ function beschriften(w) {
 
   for (const x of [kopfzeile, unterzeile]) flaggeHaengen(x)
   klopferZeigen()
+  ringeZeigen()
 
   const eilt = an ? weich(0.14, 0.03, w) : 0
   for (const x of schilder) {
