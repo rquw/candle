@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>the internet’s candle</title>
+<meta name="description" content="One candle for everyone. Click it before it goes out.">
+<meta property="og:title" content="the internet’s candle">
+<meta property="og:description" content="One candle for everyone. Click it before it goes out.">
+<meta property="og:image" content="https://rquw.github.io/candle/bild/teilen.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:,">
+<style>
+@font-face { font-family: Franklin; src: url(schrift/franklin.woff2) }
+@font-face { font-family: Gothic; src: url(schrift/gothic.woff2); unicode-range: U+0-FF, U+131, U+152-153, U+178, U+2018-201D }
+@font-face { font-family: Gothic; src: url(schrift/gothic2.woff2); unicode-range: U+100-130, U+132-151, U+154-177, U+179-24F, U+1E00-1EFF }
+@font-face { font-family: Kopf; src: url(schrift/kopf.woff2) }
+@font-face { font-family: Text; src: url(schrift/text.woff2); unicode-range: U+0-FF, U+131, U+152-153, U+178, U+2018-201D }
+@font-face { font-family: Text; src: url(schrift/text2.woff2); unicode-range: U+100-130, U+132-151, U+154-177, U+179-24F, U+1E00-1EFF }
+* { box-sizing: border-box; margin: 0 }
+html, body { height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent }
+body { font: 15px Franklin, sans-serif; color: #e9cf9f; --rand: max(18px, env(safe-area-inset-bottom)); --oben: max(8px, env(safe-area-inset-top)) }
+body.aus { color: #93a3c4 }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; opacity: 0; transition: opacity 1.4s }
+.da #c { opacity: 1 }
+svg { width: 19px; height: 19px; fill: currentColor; display: block }
+.ecke { position: fixed; bottom: var(--rand); display: flex; align-items: center; gap: 7px; opacity: .72; pointer-events: none; font-variant-numeric: tabular-nums; transition: color 1.5s }
+#links { left: 18px }
+#rechts { right: 18px }
+#warte { left: 50%; bottom: 17vh; transform: translateX(-50%) scale(1.5); opacity: 1 }
+body:not(.da) .ecke, .bann .ecke { display: none }
+.ecke b { font-weight: 400 }
+.wennaus, .aus .wennan, .wennoffline, .offline .wennonline { display: none }
+.aus .wennaus, .offline .wennoffline { display: block }
+.offline #rechts b { display: none }
+#laut, #verlauf { position: fixed; z-index: 6; top: var(--oben); padding: 10px; border: 0; background: none; color: inherit; opacity: .6; cursor: pointer }
+#laut { right: 8px }
+#verlauf { left: 8px; opacity: .85 }
+#verlauf svg { width: 23px; height: 23px; margin: -2px }
+[hidden] { display: none !important }
+#laut .x, #laut.stumm .w, .zu, .liest .auf { display: none }
+#laut.stumm .x, .liest .zu { display: block }
+:focus-visible { outline: 2px solid currentColor }
+#plus { position: fixed; font-size: 30px; color: #ffe2ad; opacity: 0; pointer-events: none; text-shadow: 0 0 18px #ff8a1f }
+#plus.hoch { animation: hoch 1.7s cubic-bezier(.1, .7, .3, 1) }
+@keyframes hoch { from { transform: translate(-50%, 0) scale(.6); opacity: 0 } 18% { transform: translate(-50%, -34px) scale(1.08); opacity: 1 } 65% { opacity: 1 } to { transform: translate(-50%, -78px); opacity: 0 } }
+#chronik { position: fixed; z-index: 5; inset: 0 auto 0 0; width: min(100%, 480px); background: #0b0807; font: 17px/1.35 Text, serif; transform: translateY(-101%); visibility: hidden; transition: transform .42s cubic-bezier(.3, .8, .3, 1), visibility 0s .42s }
+.liest #chronik { transform: none; visibility: visible; transition-delay: 0s }
+#jetzt { position: absolute; z-index: 1; inset: 0 0 auto; height: calc(var(--oben) + 46px); padding: var(--oben) 0 6px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 0; background: #0b0807; color: inherit; font: 19px Franklin; font-variant-numeric: tabular-nums; cursor: pointer }
+#jetzt b { font-weight: 400 }
+#rolle { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: calc(var(--oben) + 46px) 0 calc(var(--rand) + 40px); scrollbar-width: none }
+.papier { position: relative; isolation: isolate; color: #1b1713; padding: 16px 18px 14px }
+.papier::after { content: ''; position: absolute; z-index: -2; inset: 0; background: url(bild/papier.webp) 0 0 / 220px }
+.brand { padding-top: 62px }
+.brand::after { top: 44px }
+.brand::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: 74px; background: url(bild/brand.webp) var(--x) 0 / 900px 74px repeat-x; transform: scaleX(var(--d)) }
+.dunkel { color: #93a3c4; padding: 24px 18px 22px }
+.z { display: grid; grid-template-columns: 67px 1fr; gap: 12px; padding: 9px 0 }
+.z time { font-size: 15px; line-height: 1.25; opacity: .8; white-space: nowrap }
+.z time b { display: block; font-weight: 400 }
+.z h2, .z h3 { font: 46px/.94 Gothic; text-transform: uppercase; overflow-wrap: anywhere }
+.z h3 { font-size: 27px; line-height: 1 }
+.z p { margin-top: 3px }
+.z > div { position: relative; min-height: 38px }
+.an > div { padding-right: 92px; min-height: 112px }
+.land { display: flex; align-items: center; gap: 8px; margin-top: 7px }
+.land img { width: 24px; height: 18px; display: block }
+.blatt { position: absolute; right: 0; top: 0; padding: 0; border: 0; background: #cfc5ab; width: 78px; height: 109px; transform: rotate(2.2deg); box-shadow: 0 1px 7px #0007; cursor: pointer }
+.blatt canvas { width: 100%; height: 100%; display: block }
+#lesen { position: fixed; z-index: 7; inset: 0; border: 0; padding: 0; width: 100%; background: #000c; display: grid; place-items: center; cursor: pointer }
+#lesen canvas { width: min(94vw, 90vh / 1.4); transform: rotate(-1.4deg) }
+.liest .ecke, .liest #plus { display: none }
+@media (min-width: 760px) { .liest .ecke, .liest #plus { display: flex } .liest #links { visibility: hidden } }
+#name { white-space: nowrap; position: fixed; left: 50%; bottom: calc(var(--rand) + 44px); transform: translate(-50%, 240px); display: flex; align-items: center; gap: 12px; padding: 12px 14px 10px 18px; background: #ddd3ba; color: #1b1713; font: min(40px, 10.4vw)/1 Gothic; transition: transform .5s cubic-bezier(.2, 1.3, .4, 1); box-shadow: 0 8px 40px #000a; visibility: hidden }
+#name.da { transform: translate(-50%, 0) rotate(-1.2deg); visibility: visible }
+#name input { width: 4.1em; border: 0; border-bottom: 4px solid #1b1713; border-radius: 0; background: none; color: inherit; font: inherit; letter-spacing: .06em; text-transform: uppercase; outline: 0; padding: 0 }
+#name button { border: 0; background: #1b1713; color: #ddd3ba; padding: 9px; cursor: pointer }
+#name button svg { width: 22px; height: 22px }
+#name ::selection { background: #1b1713; color: #ddd3ba }
+#name.nein ::selection { background: #b3200e }
+#name.nein { animation: nein .42s }
+#name.nein label, #name.nein input { color: #b3200e; border-color: #b3200e }
+@keyframes nein { 15%, 55% { transform: translate(calc(-50% - 11px), 0) rotate(-2.4deg) } 35%, 75% { transform: translate(calc(-50% + 11px), 0) rotate(.2deg) } }
+#check { position: fixed; left: 50%; bottom: calc(var(--rand) + 40px); transform: translateX(-50%) }
+#vorlesen { position: absolute; clip-path: inset(50%) }
+#nix { padding: 40vh 0; text-align: center }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<p id="vorlesen" role="status" aria-live="off"></p>
+
+<div id="links" class="ecke">
+  <svg class="wennan" viewBox="0 0 24 24"><path d="M12.6 1.5c.9 4.3 5.9 7.2 5.9 12.6a6.5 6.5 0 0 1-13 0c0-3 1.6-4.6 2.7-6.5.5 1.5 1.1 2.3 2 2.8-.3-3.500.4-6.500 2.400-8.900z"/></svg>
+  <svg class="wennaus" viewBox="0 0 24 24"><path d="M3.300 21.800 2.200 20.700 14.600 8.300l1.100 1.100zM14.700 6.300c1.300-2.100 3.900-3.800 6.500-3.500.3 2.600-1.400 5.200-3.500 6.500-1 .6-2 .3-2.600-.4-.7-.6-1-1.600-.4-2.600z"/></svg>
+  <b></b>
+</div>
+<div id="rechts" class="ecke">
+  <b></b>
+  <svg class="wennonline" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 5c5.200 0 9.100 3.700 11 7-1.900 3.300-5.800 7-11 7S2.900 15.300 1 12c1.900-3.300 5.800-7 11-7zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.300a1.700 1.700 0 1 1 0 3.400 1.700 1.700 0 0 1 0-3.400z"/></svg>
+  <svg class="wennoffline" viewBox="0 0 24 24"><path d="M12 5c5.200 0 9.100 3.700 11 7-1.900 3.300-5.800 7-11 7S2.900 15.300 1 12c1.900-3.300 5.800-7 11-7z" opacity=".35"/><path d="m3 1.500 19.500 19.500-1.500 1.500L1.500 3z"/></svg>
+</div>
+<div id="warte" class="ecke" hidden>
+  <svg viewBox="0 0 24 24"><path d="M3.300 21.800 2.200 20.700 14.600 8.300l1.100 1.100zM14.700 6.300c1.300-2.100 3.900-3.800 6.500-3.500.3 2.600-1.400 5.200-3.500 6.500-1 .6-2 .3-2.600-.4-.7-.6-1-1.600-.4-2.600z"/></svg>
+  <b></b>
+</div>
+<button id="laut" aria-label="sound">
+  <svg viewBox="0 0 24 24"><path d="M2 8.500h4.500L13 3v18l-6.500-5.500H2z"/><path class="w" d="M15.500 7.200c1.700 1 2.700 2.800 2.700 4.800s-1 3.800-2.700 4.800zM15.500 3.200c3.600 1.200 6.300 4.600 6.300 8.800s-2.700 7.600-6.300 8.800v-1.900c2.600-1.100 4.500-3.800 4.500-6.900s-1.900-5.800-4.500-6.900z"/><path class="x" d="m15.500 8.800 1.300-1.300 6 6-1.300 1.300zm0 4.700 6-6 1.300 1.300-6 6z"/></svg>
+</button>
+<button id="verlauf" aria-label="history" aria-expanded="false" aria-controls="chronik">
+  <svg class="auf" viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.890 3.890.070.140L9 12H6c0-3.870 3.130-7 7-7s7 3.130 7 7-3.130 7-7 7c-1.930 0-3.680-.790-4.940-2.060l-1.420 1.420A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.280 2.540.720-1.210-3.500-2.080V8H12z"/></svg>
+  <svg class="zu" viewBox="0 0 24 24"><path d="M19 6.410 17.590 5 12 10.590 6.410 5 5 6.410 10.590 12 5 17.590 6.410 19 12 13.410 17.590 19 19 17.590 13.410 12z"/></svg>
+</button>
+<section id="chronik" aria-label="history">
+  <button id="jetzt" aria-label="back to the candle">
+    <svg class="wennan" viewBox="0 0 24 24"><path d="M12.6 1.5c.9 4.3 5.9 7.2 5.9 12.6a6.5 6.5 0 0 1-13 0c0-3 1.6-4.6 2.7-6.5.5 1.5 1.1 2.3 2 2.8-.3-3.500.4-6.500 2.400-8.900z"/></svg>
+    <b></b>
+  </button>
+  <div id="rolle"></div>
+</section>
+<button id="lesen" aria-label="close" hidden><canvas></canvas></button>
+<div id="plus" aria-hidden="true"></div>
+<form id="name" autocomplete="off">
+  <label for="wer">LIT BY</label> <input id="wer" maxlength="8" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+  <button aria-label="print"><svg viewBox="0 0 24 24"><path d="m9.500 19.500-7-7 2.300-2.300 4.700 4.700L19.800 4.600l2.300 2.300z"/></svg></button>
+</form>
+<div id="check"></div>
+<script type="module" src="seite.js"></script>
+</body>
+</html>

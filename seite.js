@@ -1,0 +1,533 @@
+import { bauSzene, SOCKEL, HOCH, WAND, klemm, mix, weich } from './szene.js'
+import { Schild, porenBild, HAND } from './schild.js'
+import { Funken, Rauch, Ferne, bauFaden } from './teilchen.js'
+import { bauStreichen } from './streichen.js'
+import { bauZeitung } from './zeitung.js'
+import { motte } from './schachtel.js'
+import { bauTon } from './ton.js'
+import { verbinden } from './netz.js'
+import { bauChronik } from './chronik.js'
+
+const $ = q => document.querySelector(q)
+const lade = window.LADE || (x => x)
+
+// ---- zeit ----
+
+let s = null, du = { klick: 0 }, sperre = 0.1, bann = null, versatz = -1e15
+let bereit = false, nachholen = false, meinKlick = 0, eigeneStriche = 0, verbunden = false, meinDocht = false, feuerLand = ''
+const jetzt = () => Date.now() + versatz
+const wachs = () => s ? klemm(s.w - (jetzt() - s.t) / 1000 / s.d) : 0
+const frei = () => du.klick && s ? Math.max(0, du.klick + sperre * s.d * 1000 - jetzt()) / 1000 : 0
+
+const zwei = n => String(Math.floor(n)).padStart(2, '0')
+function uhr(sek, zehntel) {
+  if (zehntel && sek < 60) return (Math.floor(sek * 10) / 10).toFixed(1)
+  sek = Math.floor(sek)
+  const d = Math.floor(sek / 86400), h = Math.floor(sek / 3600) % 24, m = Math.floor(sek / 60) % 60
+  if (d) return `${d}d ${h}:${zwei(m)}:${zwei(sek % 60)}`
+  return h ? `${h}:${zwei(m)}:${zwei(sek % 60)}` : `${m}:${zwei(sek % 60)}`
+}
+function wann(t) {
+  const d = new Date(t), z = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  return Date.now() - t < 18 * 3600e3 ? z : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase() + ', ' + z
+}
+
+// ---- aufbauen ----
+
+if (!document.createElement('canvas').getContext('webgl2')) document.body.innerHTML = '<p id="nix">no webgl, no candle</p>'
+
+const leinwand = $('#c')
+const ton = bauTon(lade)
+const [S, poren] = await Promise.all([
+  bauSzene(leinwand, lade), porenBild(lade('bild/poren.webp')),
+  ...['Franklin', 'Gothic', 'Kopf', 'Text'].map(f => document.fonts.load('40px ' + f, 'aA1:'))
+])
+const { THREE, r, szene, kamera, kerze, flamme, licht } = S
+const funken = new Funken(szene), rauch = new Rauch(szene), ferne = new Ferne(szene), faden = bauFaden(szene)
+
+const kopfzeile = new Schild(szene, S.putzN, poren, 21, 2, 0.45)
+const zahl = new Schild(szene, S.putzN, poren, 21, 6.2)
+const unterzeile = new Schild(szene, S.putzN, poren, 21, 1.8, 0.4)
+const hand = new Schild(szene, S.putzN, null, 6.6, 4.4)
+const schilder = [kopfzeile, zahl, unterzeile, hand]
+
+let schick = () => {}
+const streichen = bauStreichen({
+  szene, kamera, funken, rauch, ton,
+  melde: {
+    strich: p => { eigeneStriche++; schick('strich', p) },
+    hand: (x, y, z) => schick('hand', x, y, z),
+    docht: () => { meinDocht = true; schick('docht'); Object.assign(s, { an: true, w: 1, t: jetzt(), k: jetzt(), g: jetzt(), l: '' }); wiederAn(); ichWars = performance.now() },
+    weg: () => schick('weg')
+  }
+})
+const zeitung = bauZeitung({ szene, kamera, ton, motte })
+const chronik = bauChronik({ lade, ton, jetzt, schick: (...a) => schick(...a), foto: t => zeitung.vom === t ? foto : null })
+
+// ---- was grad passiert ----
+
+let t = 0, sicht = 0, sichtZiel = 0, sichtAb = 0, sichtTempo = 1
+let kraft = 0, an = false, tod = -99, geburt = -99, blitz = 0, zuck = 0, nacht = 0, iris = 1, glimmen = 0, wackel = 0
+let wSicht = 0, wTempo = 0, ichWars = -1e9, knips = -1, foto = null, neueZeitung = null, extraAb = 0, fremdLaut = 0, nein = 0
+
+function sterben(sofort) {
+  an = false
+  tod = sofort ? -99 : t
+  glimmen = 1
+  sichtZiel = 1
+  if (sofort) { sicht = 1; kraft = 0; nacht = 1; return }
+  sichtAb = t + 2.4
+  sichtTempo = 0.42
+  if (zeitung.offen) zeitung.weglegen(t)
+  ton.spiel('tod', { laut: 0.9 })
+}
+
+function wiederAn() {
+  if (an) return
+  an = true
+  geburt = t
+  blitz = 1.5
+  sichtZiel = 0
+  sichtAb = t + 1.0
+  sichtTempo = 0.45
+  knips = 0.46
+  faden.weg()
+  ton.spiel('wumm', { laut: 1 })
+  const y = kerze.dochtY()
+  for (let i = 0; i < 90; i++) funken.los(0, y + 0.4, 0, 0, 40 + Math.random() * 50, 6, 60, 0.9, 0.03)
+  wackel = 0.5
+}
+
+function fremdeStriche(n) {
+  for (let i = 0; i < Math.min(7, n); i++) setTimeout(() => {
+    const z = mix(-10, 2, Math.random()), b = (kamera.position.z - z) * Math.tan(0.297) * Math.min(1.5, kamera.aspect)
+    const x = (Math.random() * 2 - 1) * b * 0.92, y = 2 + Math.random() * 15
+    ferne.los(x, y, z)
+    const v = (Math.random() < 0.5 ? -1 : 1) * (14 + Math.random() * 26)
+    for (let k = 0; k < 7; k++) { const f = funken.los(x, y, z, v, 6, 0, 16, 0.28, 0.02); f.boden = -9 }
+    ton.spiel('fern' + (1 + Math.floor(Math.random() * 3)), { laut: 0.1 + Math.random() * 0.22, tempo: 0.82 + Math.random() * 0.4, pan: x / b })
+  }, Math.random() * 260)
+}
+
+function neuerStand(m) {
+  const vor = s
+  versatz = Math.max(m.t - Date.now(), versatz - 1)
+  s = m
+  if (!vor) return
+  if (m.an) meinDocht = false
+  if (!m.an && an && !meinDocht && performance.now() - ichWars > 1500) sterben()
+  if (m.an && !an) { streichen.geistWeg(true); wiederAn() }
+  if (m.an && vor.an && m.k > vor.k + 60 && performance.now() - meinKlick > 1500) {
+    zuck = Math.max(zuck, 0.5)
+    if (t - fremdLaut > 0.6) { fremdLaut = t; ton.spiel('fauch', { laut: 0.16, tempo: 1.2 }) }
+  }
+  if (!m.an && !vor.an && m.x > vor.x) {
+    const andere = m.x - vor.x - eigeneStriche
+    eigeneStriche = Math.max(0, eigeneStriche - (m.x - vor.x))
+    if (andere > 0) fremdeStriche(andere)
+  }
+  if (!m.an && m.c) streichen.kasten.chance(m.c)
+}
+
+schick = verbinden(m => {
+  if (m.a === 'hallo') {
+    verbunden = true
+    sperre = m.sperre ?? sperre
+    if (m.brennt) streichen.brennt = m.brennt
+    const erst = !s
+    neuerStand(m)
+    if (erst) {
+      if (m.an) { an = true; kraft = 1; wSicht = wachs() } else sterben(true)
+      if (m.c) streichen.kasten.chance(m.c)
+      document.body.classList.add('da')
+    }
+    if (m.feuer != null && !m.an) { feuerLand = m.feuer; streichen.geist() }
+  }
+  if (m.a === 's') neuerStand(m)
+  if (m.a === 'du') {
+    du = m
+    bereit = true
+    streichen.stand(m)
+    if (nachholen && !m.farm) { nachholen = false; schick('k', performance.now()) }
+    if (meinDocht) schick('docht')      // war grad offline wie der docht gebrannt hat
+    if (m.name) nameFragen()
+  }
+  if (m.a === 'strich') { streichen.stand(m); streichen.ergebnis(m) }
+  if (m.a === 'feuer') { feuerLand = m.l; chronik.zu(); streichen.geist() }
+  if (m.a === 'hand') streichen.geist(m.p)
+  if (m.a === 'feuerweg') { meinDocht = false; streichen.geistWeg(false); streichen.feuerWeg() }
+  if (m.a === 'zeitung') {
+    if (m.neu) { neueZeitung = { z: m.z }; extraAb = t + 3.4; chronik.zu() }
+    else if (neueZeitung) neueZeitung.z = m.z
+    else zeitung.setz(m.z)
+  }
+  if (m.a === 'chronik') chronik.nimm(m)
+  if (m.a === 'name') nameAntwort(m.ok)
+  if (m.a === 'bann') { versatz = m.t - Date.now(); bann = m; document.body.className = 'da bann' }
+  if (m.a === 'weg') { verbunden = false; bereit = false }
+})
+
+// ---- finger ----
+
+const proj = new THREE.Vector3()
+function px(x, y, z) { proj.set(x, y, z).project(kamera); return [(proj.x + 1) / 2 * innerWidth, (1 - proj.y) / 2 * innerHeight] }
+
+function wo(x, y) {
+  if (zeitung.offen) return 'zeitung'
+  if (!an) return 'holz'
+  const [mx, oben] = px(0, kerze.dochtY() + 5, 0), [, unten] = px(0, 0, 6), [rx] = px(5.2, 0, 0)
+  const [hx] = px(hand.m.position.x - 3.4, 0, WAND)
+  if (y > oben - 12 && y < unten && x > Math.min(hx, mx * 2 - rx) && x < rx) return 'kerze'
+}
+
+function klick(e) {
+  if (!bereit) { nachholen = true } else schick('k', Math.round(e.timeStamp * 10) / 10)
+  if (!s?.an || !an) return
+  if (frei() > 0 || du.farm) { nein = 1; zuck = Math.max(zuck, 0.18); return }
+  const plus = (1 - wachs()) * s.d
+  Object.assign(s, { w: 1, t: jetzt(), k: jetzt(), l: '' })
+  du.klick = jetzt()
+  meinKlick = performance.now()
+  blitz = Math.max(blitz, 0.75)
+  zuck = 1
+  ton.spiel('fauch', { laut: 0.75, tempo: 0.95 + Math.random() * 0.1 })
+  const y = kerze.dochtY()
+  for (let i = 0; i < 18; i++) funken.los(0, y + 0.6, 0, 0, 34 + Math.random() * 26, 4, 34, 0.6, 0.022)
+  if (plus > 0.5) {
+    const p = $('#plus'), [x, yy] = px(4.4, SOCKEL + HOCH + 1, 0)
+    p.textContent = '+' + uhr(plus, plus < 60)
+    p.style.left = x + 'px'; p.style.top = yy + 'px'
+    p.classList.remove('hoch'); void p.offsetWidth; p.classList.add('hoch')
+  }
+}
+
+let zieht = null
+leinwand.addEventListener('pointerdown', e => {
+  if (e.button || !e.isPrimary || bann) return
+  ton.auf()
+  const w = wo(e.clientX, e.clientY)
+  if (w === 'zeitung') return zeitung.weglegen(t)
+  if (w === 'kerze') return klick(e)
+  if (w === 'holz') { zieht = e.pointerId; leinwand.setPointerCapture(e.pointerId); streichen.runter(e.clientX, e.clientY - halt(e), e.timeStamp) }
+})
+// am handy liegt der finger drauf, also holz ein stück drüber
+const halt = e => e.pointerType === 'touch' ? 26 : 0
+leinwand.addEventListener('pointermove', e => {
+  if (e.pointerId === zieht) {
+    const alle = e.getCoalescedEvents?.() ?? []     // schnelle striche haben mehr punkte als bilder
+    for (const q of alle.length ? alle : [e]) streichen.zieh(q.clientX, q.clientY - halt(e), q.timeStamp)
+  } else if (e.pointerType === 'mouse') {
+    leinwand.style.cursor = { kerze: frei() > 0 ? 'not-allowed' : 'pointer', zeitung: 'pointer', holz: 'grab' }[wo(e.clientX, e.clientY)] || ''
+  }
+})
+for (const n of ['pointerup', 'pointercancel']) leinwand.addEventListener(n, e => { ton.auf(); if (e.pointerId === zieht) { zieht = null; streichen.hoch() } })
+addEventListener('keydown', e => {
+  if (e.repeat || bann || chronik.voll || (e.key !== ' ' && e.key !== 'Enter') || e.target !== document.body) return
+  e.preventDefault(); ton.auf()
+  if (zeitung.offen) zeitung.weglegen(t); else if (an) klick(e)
+})
+for (const n of ['gesturestart', 'contextmenu']) document.addEventListener(n, e => e.preventDefault())
+
+const laut = $('#laut')
+const lautZeigen = () => laut.classList.toggle('stumm', ton.stumm)
+laut.onclick = () => { ton.umschalten(); lautZeigen() }
+lautZeigen()
+
+// ---- wie heißt du ----
+
+const MAX = 8
+const formular = $('#name'), feld = formular.querySelector('input'), schild = formular.querySelector('label')
+let formularUhr = 0, fragt = false
+
+function nameFragen() {
+  if (fragt) return
+  fragt = true
+  formular.classList.add('da')
+  extraAb = 1e9        // die zeitung wartet auf den namen
+  feld.value = ''
+  nochZeit()
+}
+const nochZeit = () => { clearTimeout(formularUhr); formularUhr = setTimeout(nameZu, 60e3) }
+function nameZu() {
+  if (!fragt) return
+  fragt = false
+  clearTimeout(formularUhr)
+  formular.classList.remove('da', 'nein')
+  feld.blur()
+  extraAb = Math.max(t + 0.35, geburt + 2.6)
+}
+function nameAntwort(ok) {
+  if (ok) return nameZu()
+  schild.textContent = 'NOT THAT'
+  formular.classList.remove('nein'); void formular.offsetWidth; formular.classList.add('nein')
+  navigator.vibrate?.(60)
+  for (const i of [0, 0.09]) ton.spiel('taste', { laut: 0.9, tempo: 0.55, in: i })
+  feld.select()
+  nochZeit()
+}
+feld.addEventListener('input', e => {
+  if (e.isComposing) return
+  const sauber = [...feld.value.normalize('NFC').replace(/[^\p{Script=Latin}\p{M}0-9 ._'’-]/gu, '').replace(/’/g, "'")].slice(0, MAX).join('')
+  if (sauber !== feld.value) feld.value = sauber
+  schild.textContent = 'LIT BY'
+  formular.classList.remove('nein')
+  ton.spiel('taste', { laut: 0.5, tempo: 0.95 + Math.random() * 0.1 })
+  nochZeit()
+})
+formular.addEventListener('submit', e => { e.preventDefault(); if (feld.value.trim()) schick('name', feld.value); else nameZu() })
+
+// ---- schilder an der wand ----
+
+const flaggen = {}
+function flagge(l) {
+  if (!l) return null
+  if (!(l in flaggen)) { flaggen[l] = null; const i = new Image(); i.onload = () => { flaggen[l] = i }; i.src = lade('flaggen/' + l.toLowerCase() + '.webp') }
+  return flaggen[l]
+}
+
+function zeile(sch, text, em, l) {
+  sch.mal(text + (l && flagge(l) ? l : ''), (x, b, h) => {
+    const f = l && flagge(l), fb = f ? em * 1.05 : 0
+    x.font = `${em}px Franklin`
+    const w = x.measureText(text).width + (f ? fb + em * 0.42 : 0), k = Math.min(1, b * 0.98 / w)
+    x.translate(b / 2 - w * k / 2, h / 2 + em * 0.34 * k)
+    x.scale(k, k)
+    x.fillText(text, 0, 0)
+    if (f) x.drawImage(f, w - fb, -em * 0.72, fb, fb * 0.75)
+  })
+}
+
+function grosseZahl(text) {
+  zahl.mal(text, (x, b, h) => {
+    x.font = '10px Franklin'
+    const breit = c => /\d/.test(c) ? 6.35 : c === ' ' ? 2.4 : c === 'd' ? 6 : 3.3
+    const m = x.measureText('0'), hoch = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent
+    const w = [...text].reduce((q, c) => q + breit(c), 0), k = Math.min(b * 0.99 / w, h * 0.94 / hoch)
+    x.translate(b / 2 - w * k / 2, h / 2 + (hoch / 2 - m.actualBoundingBoxDescent) * k)
+    x.scale(k, k)
+    x.textAlign = 'center'
+    let X = 0
+    for (const c of text) { x.fillText(c, X + breit(c) / 2, 0); X += breit(c) }
+  })
+}
+
+function handMalen(sek) {
+  const zu = sek > 0
+  hand.mal(zu ? 'z' + uhr(sek) : 'h', (x, b, h) => {
+    x.save()
+    const k = zu ? 0.0031 : 0.0046
+    x.globalAlpha = zu ? 0.3 : 1
+    x.translate(b / 2 - 610 * k, zu ? 1.75 : h / 2 + 283 * k)
+    x.scale(k, -k)
+    x.fill(HAND)
+    x.restore()
+    if (!zu) return
+    x.font = '1.75px Franklin'; x.textAlign = 'center'
+    x.fillText(uhr(sek), b / 2, 3.55)
+  })
+}
+
+const creme = new THREE.Color(0xf3e3c1), rot = new THREE.Color(0xff5a2a), kalt = new THREE.Color(0x9db4e6), warm = new THREE.Color(0xffb36b)
+
+function beschriften(w) {
+  const da = s || bann
+  for (const x of schilder) x.m.visible = !!da
+  if (!da) return
+
+  const tan = Math.tan(kamera.fov * Math.PI / 360), dist = kamera.position.z - WAND
+  const anWand = n => kamera.position.y + Math.tan(kamera.rotation.x + Math.atan(n * tan)) * dist
+  const eng = dist / 77.6 * Math.min(1, kamera.aspect / 0.462), breit = weich(0.8, 1.3, kamera.aspect), gross = eng * mix(1, 1.32, breit)
+  kopfzeile.ort(0, anWand(mix(an ? 0.765 : 0.78, 0.85, breit)), gross)
+  zahl.ort(0, anWand(mix(0.575, 0.6, breit)), gross)
+  unterzeile.ort(0, anWand(mix(0.4, 0.365, breit)), gross)
+  const fy = kamera.position.y + (kerze.dochtY() + 1 - kamera.position.y) * dist / kamera.position.z
+  const z = t % 2.6, stups = an && frei() > 0 ? -1.1 + Math.sin(t * 40) * nein * 0.25 : (z < 0.9 ? Math.sin(z / 0.9 * Math.PI * 2) ** 2 : 0) * 0.75
+  hand.ort((-6.5 + stups) * eng, Math.max(fy, 5), eng)
+  hand.m.rotation.z = 0
+
+  if (bann) {
+    zeile(kopfzeile, bann.bis < 0 ? 'no autoclickers. ever.' : 'no autoclickers. back in', 0.98)
+    if (bann.bis < 0) zahl.m.visible = false
+    else grosseZahl(uhr(Math.max(0, bann.bis - jetzt()) / 1000))
+    if (bann.bis > 0 && jetzt() > bann.bis + 800) location.reload()
+    unterzeile.m.visible = hand.m.visible = false
+  } else if (an) {
+    zeile(kopfzeile, 'the internet’s candle goes out in', 1.06)
+    grosseZahl(uhr(w * s.d, true))
+    zeile(unterzeile, 'time since last click  ' + uhr(Math.max(0, jetzt() - s.k) / 1000), 0.92, s.l)
+    handMalen(Math.ceil(frei()))
+    hand.m.visible = sicht < 0.12 && !du.farm
+  } else if (streichen.modus === 'feuer') {
+    zeile(kopfzeile, 'LIGHT THE CANDLE', 1.7)
+    grosseZahl(uhr(streichen.feuerRest, true))
+    unterzeile.m.visible = false
+    // hand zeigt von oben auf den docht
+    handMalen(0)
+    hand.ort(0.12, 3.7 * eng + Math.sin(t * 6) * 0.35, eng * 0.9)
+    hand.m.rotation.z = -Math.PI / 2
+  } else {
+    if (streichen.modus === 'geist') zeile(kopfzeile, 'SOMEONE HAS FIRE', 1.5, feuerLand)
+    else zeile(kopfzeile, 'OUT SINCE ' + wann(s.aus - versatz), 1.5)
+    grosseZahl(uhr(Math.max(0, jetzt() - s.aus) / 1000))
+    unterzeile.m.visible = hand.m.visible = false
+  }
+
+  const eilt = an ? weich(0.14, 0.03, w) : 0
+  for (const x of schilder) {
+    x.m.material.color.copy(creme)
+    x.m.material.emissive.copy(warm).lerp(kalt, nacht)
+    x.m.material.emissiveIntensity = mix(0.13, 0.2, nacht)
+  }
+  zahl.m.material.color.lerp(rot, eilt)
+  zahl.m.material.emissive.lerp(rot, eilt)
+  zahl.m.material.emissiveIntensity += eilt * (0.45 + 0.25 * Math.sin(t * 7))
+}
+
+// ---- ecken, titel, icon ----
+
+const links = $('#links b'), rechts = $('#rechts b'), oben = $('#jetzt b')
+let letzteEcke = 0
+function ecken(w) {
+  if (performance.now() - letzteEcke < 200 || !s) return
+  letzteEcke = performance.now()
+  document.body.classList.toggle('aus', !an)
+  document.body.classList.toggle('offline', !verbunden)
+  links.textContent = an ? uhr(Math.max(0, jetzt() - s.g) / 1000) : s.x.toLocaleString('en-US')
+  rechts.textContent = s.n.toLocaleString('en-US')
+  if (chronik.offen) { oben.textContent = an ? uhr(w * s.d, true) : `OUT ${uhr(Math.max(0, jetzt() - s.aus) / 1000)}`; chronik.tick() }
+  const titel = bann ? 'no autoclickers' : an ? `${uhr(w * s.d)} until the internet’s candle goes out` : `OUT SINCE ${wann(s.aus - versatz)}`
+  if (document.title !== titel) { document.title = titel; $('#vorlesen').textContent = titel }
+  icon(an ? Math.ceil(w * 9) : 0)
+  const leer = !an && streichen.warten(jetzt())
+  $('#warte').hidden = !leer
+  if (leer) $('#warte b').textContent = uhr(Math.ceil(leer))
+}
+
+let iconAlt = -1
+function icon(h) {
+  if (h === iconAlt) return
+  iconAlt = h
+  const c = document.createElement('canvas')
+  c.width = c.height = 16
+  const x = c.getContext('2d'), p = (f, a, b, w, hh) => { x.fillStyle = f; x.fillRect(a, b, w, hh) }
+  p('#e6dfcf', 1, 14, 14, 2)
+  p('#ecd9ae', 6, 14 - h, 4, h)
+  if (h) { p('#ff9a2e', 7, 9 - h, 2, 4); p('#ffd989', 7, 11 - h, 2, 2) } else { p('#5b5650', 7, 12, 2, 2); p('#ff5a2a', 7, 11, 1, 1) }
+  $('link[rel=icon]').href = c.toDataURL()
+}
+
+// im hintergrund malt der browser nix, aber der tab-titel soll weiterlaufen
+setInterval(() => { if (document.hidden && s) ecken(an ? wachs() : 0) }, 1000)
+
+// ---- foto für die zeitung ----
+
+function knipsen() {
+  for (const x of schilder) x.m.visible = false     // die uhr hat auf dem foto nix verloren
+  r.render(szene, kamera)
+  const [x, y] = px(0, kerze.dochtY() + 0.5, 0), c = document.createElement('canvas'), k = leinwand.width / innerWidth
+  const b = Math.min(innerWidth, innerHeight * 0.62) * 0.96, h = b / 1.4
+  c.width = 420; c.height = 300
+  c.getContext('2d').drawImage(leinwand, (x - b / 2) * k, (y - h * 0.56) * k, b * k, h * k, 0, 0, 420, 300)
+  beschriften(wachs())
+  r.render(szene, kamera)
+  return c
+}
+
+// ---- jedes bild ----
+
+let dpr = Math.min(devicePixelRatio || 1, 2), langsam = 0, alt = 0, nummer = 0
+function groesse() {
+  r.setPixelRatio(dpr)
+  r.setSize(innerWidth, innerHeight, false)
+  kamera.aspect = innerWidth / innerHeight
+}
+addEventListener('resize', groesse)
+groesse()
+
+const wackelig = (t, a) => Math.sin(t * 11.3 + a) * Math.sin(t * 7.1 + a * 2) * 0.6 + Math.sin(t * 3.1 + a * 5) * 0.4
+const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function bild(ms) {
+  // wenn sie nur ruhig brennt reichen 30 bilder, spart akku
+  const takt = an && sicht === 0 && blitz < 0.02 && zuck < 0.02 && !zeitung.m.visible ? 1 / 30 : 1 / 60
+  const echt = ms / 1000 - alt, dt = Math.min(0.05, Math.max(0.001, echt))
+  if (echt < takt - 0.004) return
+  // schwache geräte kriegen weniger pixel
+  if (alt && echt > takt * 1.8 && echt < 1) langsam += echt > 0.08 ? 4 : 1
+  else langsam = Math.max(0, langsam - 0.5)
+  if (langsam > 90 && dpr > 0.5) { dpr = Math.max(0.5, dpr * 0.78); langsam = 0; groesse() }
+  alt = ms / 1000
+  t += dt
+
+  // wachs mit feder, damit es nach einem klick raufschnalzt
+  // und beim wieder anzünden wächst sie genau so schnell wie die kamera rauffährt
+  const w = an ? wachs() : 0
+  wTempo += ((w * (an ? weich(1, 0.04, sicht) : 1) - wSicht) * 90 - wTempo * 11) * dt
+  wSicht += wTempo * dt
+  if (Math.abs(w - wSicht) < 0.0005 && Math.abs(wTempo) < 0.002) wSicht = w
+  kerze.setz(wSicht)
+
+  // flamme
+  const p = (t - tod) / 0.98
+  if (an) kraft += ((w < 0.12 ? mix(0.4, 1, w / 0.12) : 1) * weich(-0.1, 1.2, t - geburt) - kraft) * (1 - Math.exp(-dt * 7))
+  else if (p < 1) { kraft = Math.min(kraft, (1 - p) * (0.35 + 0.65 * Math.abs(Math.sin(p * 27)))) }
+  else if (kraft > 0) { kraft = 0; if (tod > 0) { const y = kerze.dochtY(); faden.los(0.12, y - 0.1, 0.05); rauch.los(0.1, y, 0, 0.5, 0.3, 2.5) } }
+  blitz *= Math.exp(-dt * 2.4)
+  zuck *= Math.exp(-dt * 3.2)
+  nein *= Math.exp(-dt * 5)
+  glimmen *= Math.exp(-dt * 0.22)
+  const matt = an ? weich(0.16, 0.02, w) : 0
+  const f = 1 + wackelig(t, 1) * (0.035 + matt * 0.16) * (ruhig ? 0.3 : 1) + zuck * 0.22 * Math.sin(t * 23) + blitz * 0.35
+  const y = kerze.dochtY(), wind = wackelig(t * 0.45, 4) * 0.12 + zuck * Math.sin(t * 17) * 0.35
+  flamme.gruppe.position.set(0.12, y - 0.32, 0.04)
+  flamme.setz(kraft * f, t, wind, blitz)
+  kerze.glut(kraft * f * (1 + blitz * 0.6))
+  kerze.ember(kraft > 0.05 ? 0.6 : glimmen)
+
+  // streichholz und alles was fliegt
+  const h = streichen.tick(dt, t, { docht: proj.set(0.12, y, 0).clone(), an, zuschauen: !!bann || sicht < 0.72 || streichen.modus === 'geist' })
+  funken.tick(dt); ferne.tick(dt); faden.tick(dt, t)
+  rauch.tick(dt, klemm(kraft + h.hell * 0.6))
+
+  // licht wandert dahin wo es grad brennt
+  const kl = kraft * f, summe = kl + h.hell + 1e-6, k = kl / summe
+  licht.position.set(mix(h.x, 0.1 + wind * 0.7 + wackelig(t, 2) * 0.05, k), mix(h.y + 1.4, y + 1.7 * Math.max(0.4, kraft), k), mix(h.z + 1.2, 0.1, k))
+  licht.decay = mix(1.35, 1.9, k)
+  licht.intensity = kl * mix(330, 560, weich(0, 0.5, wSicht)) * (1 + blitz * 0.9) + h.hell * 62
+  licht.color.setRGB(1, mix(0.36, 0.33, k) - matt * 0.07, mix(0.115, 0.075, k) - matt * 0.03)
+  if (summe > 0.01) licht.shadow.needsUpdate = nummer++ % 2 === 0
+  const heller = klemm(kl + h.hell * 0.5, 0, 1.4)
+  S.rest.intensity = heller * 0.5
+
+  nacht += ((1 - klemm(heller * 1.6)) - nacht) * (1 - Math.exp(-dt * (heller > 0.3 ? 9 : 0.9)))
+  S.mond.intensity = 0.8 * nacht
+  S.fenster.material.color.setRGB(0.017, 0.031, 0.066).multiplyScalar(nacht)
+  szene.environmentIntensity = 0.05 * nacht + heller * 0.32
+  iris += ((an || heller > 0.5 ? 1 : 1.6) - iris) * (1 - Math.exp(-dt * (heller > 0.5 ? 5 : 0.7)))
+  r.toneMappingExposure = iris
+  ton.stimmung(kl, bann ? 1 : 1 - klemm(kl * 2))
+
+  // kamera
+  if (t > sichtAb) sicht += klemm(sichtZiel - sicht, -dt * sichtTempo, dt * sichtTempo)
+  const q = weich(0, 1, sicht), eng = Math.max(1, 0.43 / kamera.aspect)
+  wackel *= Math.exp(-dt * 6)
+  const ww = ruhig ? 0 : wackel
+  kamera.position.set(Math.sin(t * 61) * ww * 0.5, mix(20, 15, q) + Math.sin(t * 53) * ww * 0.6, mix(64.6, 50, q) * eng)
+  kamera.rotation.x = mix(-0.0865, -0.264, q)
+  kamera.updateProjectionMatrix()
+  kamera.updateMatrixWorld()
+
+  if (extraAb && t > extraAb && neueZeitung) { extraAb = 0; zeitung.setz(neueZeitung.z, foto); neueZeitung = null; zeitung.extrablatt(t) }
+  wackel = Math.max(wackel, zeitung.tick(dt, t))
+
+  const wJetzt = an ? wachs() : 0
+  beschriften(wJetzt)
+  ecken(wJetzt)
+  if (!chronik.voll) r.render(szene, kamera)
+
+  if (knips >= 0 && an && !chronik.voll && (knips -= dt) < 0) {
+    foto = knipsen()
+  }
+}
+
+r.setAnimationLoop(bild)
