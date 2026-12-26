@@ -63,6 +63,7 @@ export function bauChronik({ lade, ton, schick, jetzt, foto }) {
 
   const ART = {
     an: e => [neu('h2', '', e.name || 'someone'), neu('h3', '', 'lit it'), flagge(e.l), blatt(e)],
+    haus: () => [neu('h3', '', 'lit by the house')],
     aus: e => [neu('h3', '', 'went out'), neu('p', '', `Burned for ${dauerWort(e.d)}. ` + (e.k ? `${viele(e.k, 'click')} ${e.k === 1 ? 'was' : 'were'} not enough.` : 'Nobody clicked.'))],
     knapp: e => [neu('h3', '', `saved with ${e.r < 1 ? e.r.toFixed(2) : e.r.toFixed(1)} seconds left`), flagge(e.l)],
     verloren: e => [neu('h3', '', 'someone had fire'), neu('p', '', 'The match burned down on the way to the wick.'), flagge(e.l)],
@@ -89,7 +90,7 @@ export function bauChronik({ lade, ton, schick, jetzt, foto }) {
     const l = [...alle.values()].sort((a, b) => a.id < b.id ? 1 : -1)
     live = []
     tagVor = ''
-    const an = l.find(e => /^(an|aus|start)$/.test(e.a))
+    const an = l.find(e => /^(an|haus|aus|start)$/.test(e.a))
     if (!an) return
     const baender = []
     let band
@@ -118,7 +119,7 @@ export function bauChronik({ lade, ton, schick, jetzt, foto }) {
       if (e.a === 'aus') papier(Math.floor(e.t / 1000) % 1e6 + 1)
       band.append(zeile(e))
       if (e.a === 'aus') band.lastChild.style.paddingBottom = 10 + luft(e.d) + 'px'
-      if (e.a === 'an') dunkel(e.t - e.d, e.t, e.x)
+      if (e.a === 'an' || e.a === 'haus') dunkel(e.t - e.d, e.t, e.x)
     }
     rolle.replaceChildren(...baender)
     mehr()
