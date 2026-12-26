@@ -7,11 +7,16 @@ export function verbinden(bei) {
   let ws, pause = 700, key = ''
   let pass = null
   try { pass = localStorage.pass || null } catch {}
+  // nur für die besucherzahl: von welcher seite kommst du. mit #ich zählt das gerät nicht mit
+  let von = new URLSearchParams(location.search).get('von') || '', ich = 0
+  try { if (!von && document.referrer) von = new URL(document.referrer).host.replace(location.host, '') } catch {}
+  try { if (location.hash === '#ich') localStorage.ich = 1; ich = +localStorage.ich || 0 } catch {}
+  let erstes = true
   const schick = (...a) => { if (ws?.readyState === 1) ws.send(JSON.stringify(a)) }
 
   function auf() {
     ws = new (window.KerzenSocket || WebSocket)(daheim ? 'ws://localhost:8787/ws' : `wss://${SERVER}/ws`)
-    ws.onopen = () => { pause = 700; schick('pass', pass); schick('sicht', document.hidden ? 0 : 1) }
+    ws.onopen = () => { pause = 700; if (erstes) schick('von', von, ich); erstes = false; schick('pass', pass, ich); schick('sicht', document.hidden ? 0 : 1) }
     ws.onmessage = e => {
       const m = JSON.parse(e.data)
       if (m.a === 'hallo') key = m.key
