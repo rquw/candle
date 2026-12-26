@@ -552,6 +552,7 @@ function lang(ms) {
 }
 function genauer(an, wieLang) {
   clearTimeout(genauUhr)
+  ecke.style.minWidth = an ? ecke.offsetWidth + 'px' : ''     // sonst rutscht der kürzere text unter der maus weg
   genau = an
   letzteEcke = 0
   if (wieLang) genauUhr = setTimeout(genauer, wieLang, false)
