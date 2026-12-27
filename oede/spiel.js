@@ -136,7 +136,6 @@ export async function bauBanlands({ S, r, leinwand, ton, schick, lade, poren, je
     },
     hinter(weit = 1.2, seite = 0) { return [sp.x + Math.sin(sp.gier) * weit + Math.cos(sp.gier) * seite, 1.6, sp.z + Math.cos(sp.gier) * weit - Math.sin(sp.gier) * seite] },
     spaeter(sek, f) { plan.push({ t: this.t + sek, f, ort: this.ort }) },
-    klopf() { schick('klopf') },
     stufe(n) { soll = Math.max(soll, n); schick('stufe', n) },
     gehZu, gefangen, heimgehen, raus
   }

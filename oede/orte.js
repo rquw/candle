@@ -492,7 +492,6 @@ export const ORTE = {
         if (r === 5 && !wartet && sp.z < E0 + 2 && Math.abs(dreh(sp.gier, 0)) < 0.9) {
           klopfer++
           klang.spiel('poch', { ort: [sp.x * 0.5, 1.4, E0], laut: 1.7, tempo: 1.12, hallig: 0.5 })
-          W.klopf()         // das hören jetzt die echten leute
           if (klopfer > 2) { wartet = W.t; klang.stille(6, 3); K.fest = 0; text.mal(zeilen(TX.gang5dann, [0.22])) }
           return true
         }
@@ -938,7 +937,7 @@ export const ORTE = {
       return [S.szene, auge]
     }
 
-    // sie fällt um, und du gibst die flamme zurück
+    // sie fällt um, und du gibst die flamme zurück. ist die echte grad aus bleibt sie aus, das hier ist nur für dich
     function finale(u, dt, e) {
       const q = klemm(u / 1.7)
       wand.rotation.x = -0.054 - (Math.PI / 2 - 0.054) * q * q * q
@@ -951,7 +950,7 @@ export const ORTE = {
       sp.geht = g > 0.01 && g < 0.99 ? 0.55 : 0
       if (sp.geht) { sp.weg += dt * 0.75; if (sp.weg > 0.74) { sp.weg -= 0.74; klang.spiel('d' + (1 + Math.floor(Math.random() * 6)), { ort: [sp.x, 0, sp.z], laut: 0.4 }) } }
       K.fest = 0.85
-      const da = weich(11.8, 12.6, u), an = Math.max(e > 0 ? 1 : 0, da), hoch = mix(e > 0 ? e / W.welt.d : 0.02, 1, weich(12, 13.6, u))
+      const da = weich(11.8, 12.6, u), an = e > 0 ? 1 : 0, hoch = an ? e / W.welt.d : 0.02
       ew.setz(hoch)
       ef.gruppe.position.set(0.12, ew.dochtY() - 0.32, 0.04)
       ef.setz(an * (1 + da * 0.5), W.t, 0, da * weich(13.4, 12.2, u) * 1.6)

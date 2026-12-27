@@ -219,8 +219,7 @@ schick = verbinden(m => {
     else if (neueZeitung) neueZeitung.z = m.z
     else zeitung.setz(m.z)
   }
-  if (m.a === 'klopf' && !document.hidden) klopf(m.x, m.y, 0.55, m.l, m.innen)
-  if (m.a === 'heim') { absage = m.neu ? T.alleAn : T.alleNur; absageLand = m.l; absageBis = t + 8 }
+  if (m.a === 'klopf' && !document.hidden) klopf(m.x, m.y, 0.55, m.l)
   if (m.a.startsWith('chat')) chat.nimm(m)
   if (m.a === 'chronik') chronik.nimm(m)
   if (m.a === 'name') nameAntwort(m.ok)
@@ -520,15 +519,13 @@ function grosseZahl(text, wert) {
 
 // auf die wand tippen klopft, und zwar bei allen
 const mauer = new THREE.Plane(new THREE.Vector3(0, 0, 1), -WAND), hinsehen = new THREE.Raycaster(), klopfer = []
-function klopf(x, y, laut, l, innen) {
+function klopf(x, y, laut, l) {
   // wer einen schmäleren bildschirm hat sieht es am rand
   const rand = Math.tan(kamera.fov * Math.PI / 360) * (kamera.position.z - WAND) * kamera.aspect * 0.93
   x = klemm(x, -rand, rand)
-  // das kommt von hinter der wand. da ist aber nix
-  if (innen) ton.spiel('innen', { laut: 0.9, tempo: 0.8 + Math.random() * 0.1, pan: x / rand * 0.5 })
-  else ton.spiel('klopf' + (1 + Math.floor(Math.random() * 3)), { laut, tempo: 0.84 + Math.random() * 0.12, pan: x / rand * 0.7 })
+  ton.spiel('klopf' + (1 + Math.floor(Math.random() * 3)), { laut, tempo: 0.84 + Math.random() * 0.12, pan: x / rand * 0.7 })
   for (let i = 0; i < 3; i++) rauch.los(x + (Math.random() - 0.5) * 1.6, y + (Math.random() - 0.5), WAND + 0.6, 0.6 + Math.random() * 0.5, 0.42, 1)
-  zuck = Math.max(zuck, innen ? 0.6 : 0.1)
+  zuck = Math.max(zuck, 0.1)
   if (!l) return
   flagge(l)          // schon mal laden
   let k = klopfer.find(k => t > k.bis)
@@ -636,7 +633,8 @@ function beschriften(w) {
     if (streichen.modus === 'geist') zeile(kopfzeile, 'SOMEONE HAS FIRE', 1.5, feuerLand)
     else zeile(kopfzeile, 'OUT SINCE ' + wann(s.aus - versatz), 1.5)
     grosseZahl(uhr(Math.max(0, jetzt() - s.aus) / 1000), jetzt() - s.aus)
-    if (s.c) zeile(unterzeile, s.c > 1 ? `one of the last ${s.c.toLocaleString('en-US')} matches works` : 'the next strike lights it', 1.15)
+    if (t < absageBis && absage === T.frei) zeile(unterzeile, absage, 1.15)
+    else if (s.c) zeile(unterzeile, s.c > 1 ? `one of the last ${s.c.toLocaleString('en-US')} matches works` : 'the next strike lights it', 1.15)
     hand.m.visible = false
   }
 

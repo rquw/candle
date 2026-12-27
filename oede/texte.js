@@ -3,10 +3,10 @@
 export const T = {
   // du fliegst raus
   bann1: 'this is your candle now',
-  bann2: 'you again',
-  warum: 'no autoclickers',
-  nimm: 'take it',
-  warnung: 'flickering light. not for little kids.',
+  bann2: 'you again...',
+  warum: 'no autoclickers!',
+  nimm: 'take it.',
+  warnung: 'flickering light.',
 
   // der saal
   saalEiner: '{zahl} person is / watching',
@@ -21,7 +21,7 @@ export const T = {
   gang2: 'time since you / looked behind you / {zeit}',
   gang2hinten: 'not yet',
   gang2ecke: 'don’t / stop',
-  gang3: 'you clicked / {klicks} / times. it counted',
+  gang3: 'your little robot clicked / {klicks} / times.',
   gang3ohne: 'it counts / every click',
   gang4nacht: 'it’s {uhrzeit} / nobody else is awake',
   gang4tag: 'it’s {uhrzeit} / nobody knows where you are',
@@ -56,8 +56,8 @@ export const T = {
   briefWeg2: 'he sleeps sometimes.',
   briefNein: 'no.',
   briefNein2: 'he read it twice.',
-  briefJa: 'you can go.',
-  briefJa2: 'don’t do it again.',
+  briefJa: 'you can go',
+  briefJa2: 'don’t do it again',
 
   // im tab oben
   tab: 'your candle',
@@ -67,12 +67,7 @@ export const T = {
 
   // wieder daheim
   heim: 'you brought it back',
-  frei: 'the keeper let you out',
-  alleAn: 'relit by someone from the banlands',
-  alleNur: 'someone walked out of the banlands',
-  verlaufAn: 'relit from the banlands',
-  verlaufNur: 'someone came back from the banlands',
-  verlaufWie: '{dauer} on foot, in the dark.'
+  frei: 'the keeper let you out'
 }
 
 export const fuell = (text, werte = {}) => text.replace(/\{(\w+)\}/g, (_, k) => werte[k] ?? '')
