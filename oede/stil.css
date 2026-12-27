@@ -1,0 +1,51 @@
+/* über den banlands */
+#frist { position: fixed; z-index: 3; left: 16px; bottom: var(--rand); display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; color: #93a3c4; opacity: .6; pointer-events: none }
+#frist b { font-weight: 400 }
+#frist svg { width: 16px; height: 16px }
+#post { position: fixed; z-index: 6; left: 8px; top: var(--oben); padding: 10px; border: 0; background: none; color: #93a3c4; opacity: .7; cursor: pointer }
+#post svg { width: 22px; height: 22px }
+#post.neu { color: #ffb454; opacity: 1 }
+/* mit gefangener maus kommt man eh nicht hin, nach esc schon */
+.gefangen #post { opacity: .3 }
+.maus:not(.gefangen) .oede #post { opacity: 1; animation: glosen 1.6s steps(2, jump-none) 3 }
+.bann #verlauf { display: none }
+#warnung { position: fixed; z-index: 3; left: 0; right: 0; bottom: calc(var(--rand) + 34px); display: flex; justify-content: center; align-items: center; gap: 9px; color: #93a3c4; opacity: .75; pointer-events: none }
+#warnung svg { width: 20px; height: 20px }
+.oede #plus { display: none }
+.gefangen * { cursor: none !important }
+.gefangen #zeiger { display: none }
+#tipps { position: fixed; z-index: 3; left: 0; right: 0; bottom: calc(var(--rand) + 6px); display: flex; justify-content: center; align-items: center; gap: 56px; color: #f3e6cb; pointer-events: none; opacity: 0; transition: opacity .8s }
+@media (pointer: coarse) { #tipps { bottom: 31vh; gap: 84px } }
+#tipps.da { opacity: .85 }
+#tipps > div { transition: opacity .6s }
+#tipps .weg { opacity: 0 }
+.wasd { display: grid; grid-template: 'x w y' 38px 'a s d' 38px / 38px 38px 38px; gap: 5px }
+.wasd i { font-style: normal; display: grid; place-items: center; border: 1.5px solid #f3e6cb; font: 17px Franklin }
+.wasd i:nth-child(1) { grid-area: w } .wasd i:nth-child(2) { grid-area: a } .wasd i:nth-child(3) { grid-area: s } .wasd i:nth-child(4) { grid-area: d }
+.druck { display: flex; align-items: center; gap: 10px }
+.druck svg { width: 46px; height: 58px }
+.druck .flamme { width: 30px; height: 34px; color: #ffb454; animation: glosen 1.4s steps(2, jump-none) infinite }
+.druck .finger { width: 44px; height: 44px; border: 2px solid; border-radius: 50%; animation: tupfen 1.4s infinite }
+@keyframes glosen { 50% { opacity: .15 } }
+@keyframes tupfen { 30% { transform: scale(.72); background: #f3e6cb66 } 60% { transform: none } }
+.daumen { position: relative; width: 84px; height: 84px; display: grid; place-items: center }
+.daumen svg { position: absolute; inset: 0; width: 84px; height: 84px; opacity: .6 }
+.daumen i { width: 34px; height: 34px; border-radius: 50%; background: #f3e6cb }
+#stick { position: fixed; z-index: 3; left: -46px; top: -46px; width: 92px; height: 92px; border: 1.5px solid #f3e6cb44; border-radius: 50%; display: grid; place-items: center; pointer-events: none; opacity: 0 }
+#stick.da { opacity: 1 }
+#stick i { width: 34px; height: 34px; border-radius: 50%; background: #f3e6cb55 }
+#brief { position: fixed; z-index: 8; inset: 0; display: grid; place-items: center; padding: 18px; background: #000b }
+#brief form { position: relative; width: min(100%, 420px); padding: 30px 28px 26px; color: #1b1713; background: url(../bild/papier.webp) 0 0 / 220px; font: 19px/1.42 Text, serif; box-shadow: 0 14px 60px #000; transform: rotate(-.7deg) }
+#brief form.nein { animation: wackel .35s }
+#brief b { display: block; font: 40px/1 Gothic; margin-bottom: 10px }
+#brief textarea { display: block; width: 100%; border: 0; border-radius: 0; background: repeating-linear-gradient(transparent 0 28px, #1b171344 28px 29px); color: inherit; font: 20px/29px Text, serif; resize: none; outline: 0; padding: 0; -webkit-user-select: text; user-select: text }
+#brief p { font-size: 15px; line-height: 1.35; margin: 14px 64px 0 0 }
+#brief .antwort textarea, #brief .antwort .ab { display: none }
+#brief .antwort p { font-size: 21px; margin: 6px 0 0 }
+#brief button { position: absolute; border: 0; cursor: pointer; padding: 10px; background: none; color: inherit }
+#brief .weg { right: 4px; top: 4px }
+#brief .ab { right: 24px; bottom: 24px; background: #1b1713; color: #ddd3ba }
+#brief svg { width: 22px; height: 22px }
+body::after { content: ''; position: fixed; z-index: 20; inset: 0; pointer-events: none; opacity: 0; transition: opacity .7s }
+.zu::after { background: #000; opacity: 1 }
+.daheim::after { background: #ffc477; opacity: 1 }

@@ -9,6 +9,7 @@ import { verbinden } from './netz.js'
 import { bauChronik } from './chronik.js'
 import { bauZeiger } from './zeiger.js'
 import { bauChat } from './chat.js'
+import { T } from './oede/texte.js'
 
 const $ = q => document.querySelector(q)
 const lade = window.LADE || (x => x)
@@ -20,7 +21,10 @@ const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches
 let s = null, du = { klick: 0 }, sperre = 0.1, bann = null, versatz = -1e15
 let bereit = false, meinKlick = 0, eigeneStriche = 0, verbunden = false, meinDocht = false, feuerLand = ''
 const jetzt = () => Date.now() + versatz
-const wachs = () => s ? klemm(s.w - (jetzt() - s.t) / 1000 / s.d) : 0
+// wer gebannt wird dem rennt die zeit davon, aber nur ihm
+let bannAb = 0, bannVon = 0, oede = null
+const sturz = () => bannVon * klemm(1 - (t - bannAb) / 1.5) ** 2
+const wachs = () => bann ? sturz() : s ? klemm(s.w - (jetzt() - s.t) / 1000 / s.d) : 0
 const frei = () => du.klick && s ? Math.max(0, du.klick + sperre * s.d * 1000 - jetzt()) / 1000 : 0
 
 const zwei = n => String(Math.floor(n)).padStart(2, '0')
@@ -181,6 +185,7 @@ function neuerStand(m) {
 
 schick = verbinden(m => {
   if (m.a === 'hallo') {
+    if (bann) return location.reload()      // der bann ist vorbei
     verbunden = true
     sperre = m.sperre ?? sperre
     if (m.brennt) streichen.brennt = m.brennt
@@ -192,6 +197,7 @@ schick = verbinden(m => {
       if (m.an) { an = true; kraft = 1; wSicht = wachs() } else sterben(true)
       if (m.c) streichen.kasten.chance(m.c)
       document.body.classList.add('da')
+      zurueck()
     }
     if (m.feuer != null && !m.an) { feuerLand = m.feuer; streichen.geist() }
   }
@@ -213,13 +219,51 @@ schick = verbinden(m => {
     else if (neueZeitung) neueZeitung.z = m.z
     else zeitung.setz(m.z)
   }
-  if (m.a === 'klopf' && !document.hidden) klopf(m.x, m.y, 0.55, m.l)
+  if (m.a === 'klopf' && !document.hidden) klopf(m.x, m.y, 0.55, m.l, m.innen)
+  if (m.a === 'heim') { absage = m.neu ? T.alleAn : T.alleNur; absageLand = m.l; absageBis = t + 8 }
   if (m.a.startsWith('chat')) chat.nimm(m)
   if (m.a === 'chronik') chronik.nimm(m)
   if (m.a === 'name') nameAntwort(m.ok)
-  if (m.a === 'bann') { versatz = m.t - Date.now(); bann = m; document.body.className = 'da bann' }
+  if (m.a === 'bann' && !bann) gebannt(m)
+  if (bann) oede ? oede.nimm(m) : spaeter.push(m)
   if (m.a === 'weg') { verbunden = false; bereit = false }
 })
+
+// ---- gebannt ----
+
+const spaeter = []
+async function gebannt(m) {
+  versatz = m.t - Date.now()
+  bannVon = an ? wachs() : 0
+  bannAb = t
+  bann = m
+  if (!bannVon) sterben(true)
+  chronik.zu()
+  zettel.hidden = true
+  streichen.geistWeg(false)
+  document.body.className = 'da bann'
+  document.title = T.tab + ' (0:00)'
+  const { bauBanlands } = await import('./oede/spiel.js')
+  const o = await bauBanlands({ S, r, leinwand, ton, schick: (...a) => schick(...a), lade, poren, jetzt, uhr, bann })
+  for (const q of spaeter.splice(0)) o.nimm(q)
+  oede = o
+  if (location.hostname === 'localhost') window.OEDE = Object.assign(o, { r, ton })      // zum probieren daheim
+}
+const nehmen = () => { if (oede && !oede.laeuft && !oede.post.offen && t - bannAb > 2.4) oede.los() }
+
+// wer grad von dort zurückkommt
+function zurueck() {
+  let w = ''
+  try { w = sessionStorage.zurueck || ''; delete sessionStorage.zurueck } catch {}
+  if (w === 'heim') {
+    const d = document.createElement('div')
+    d.style.cssText = 'position:fixed;inset:0;z-index:20;background:#ffc477;pointer-events:none;transition:opacity 2.4s'
+    document.body.append(d)
+    setTimeout(() => d.style.opacity = 0, 80)
+    setTimeout(() => d.remove(), 2600)
+  }
+  if (w === 'heim' || w === 'brief') { absage = w === 'heim' ? T.heim : T.frei; absageBis = t + 9 }
+}
 
 // ---- finger ----
 
@@ -237,7 +281,7 @@ function wo(x, y) {
 
 // was der server sehen will bevor er einen klick gelten lässt: wie die maus hergekommen ist und wie lang gedrückt war
 const spur = []
-let luft = 0, bewegt = 0, gedrueckt = null, plus = 0, absage = '', absageBis = 0
+let luft = 0, bewegt = 0, gedrueckt = null, plus = 0, absage = '', absageBis = 0, absageLand = ''
 addEventListener('pointermove', e => {
   // wer an der flamme vorbeiwischt macht wind
   if (an && s) {
@@ -285,6 +329,7 @@ function klick(e) {
 
 const ABSAGEN = { mensch: 'humans only', pause: 'let someone else save it', vpn: 'no vpn please' }
 function antwortAufKlick(m) {
+  if (m.nein || (plus && !m.zu)) absageLand = ''
   if (m.nein) { absage = ABSAGEN[m.nein] || ''; absageBis = t + 3; nein = 1; plus = 0; eigeneKlicks = 0; return }
   if (plus && !m.zu) {
     if (!kannKlicken) { kannKlicken = true; try { localStorage.kannKlicken = '1' } catch {} }
@@ -301,7 +346,8 @@ function antwortAufKlick(m) {
 
 let zieht = null
 leinwand.addEventListener('pointerdown', e => {
-  if (e.button || !e.isPrimary || bann) return
+  if (e.button || !e.isPrimary) return
+  if (bann) return nehmen()
   ton.auf()
   const w = wo(e.clientX, e.clientY)
   if (w === 'zeitung') return zeitung.weglegen(t)
@@ -324,6 +370,7 @@ leinwand.addEventListener('pointermove', e => {
 })
 for (const n of ['pointerup', 'pointercancel']) leinwand.addEventListener(n, e => { ton.auf(); if (gedrueckt) klickEnde(e.timeStamp - gedrueckt.t); if (e.pointerId === zieht) { zieht = null; streichen.hoch() } })
 addEventListener('keydown', e => {
+  if (bann && !e.repeat && (e.key === ' ' || e.key === 'Enter') && e.target === document.body) { e.preventDefault(); return nehmen() }
   if (e.repeat || bann || chronik.voll || !zettel.hidden || (e.key !== ' ' && e.key !== 'Enter') || e.target !== document.body) return
   e.preventDefault(); ton.auf()
   if (zeitung.offen) zeitung.weglegen(t); else if (an) klick(e)
@@ -473,13 +520,15 @@ function grosseZahl(text, wert) {
 
 // auf die wand tippen klopft, und zwar bei allen
 const mauer = new THREE.Plane(new THREE.Vector3(0, 0, 1), -WAND), hinsehen = new THREE.Raycaster(), klopfer = []
-function klopf(x, y, laut, l) {
+function klopf(x, y, laut, l, innen) {
   // wer einen schmäleren bildschirm hat sieht es am rand
   const rand = Math.tan(kamera.fov * Math.PI / 360) * (kamera.position.z - WAND) * kamera.aspect * 0.93
   x = klemm(x, -rand, rand)
-  ton.spiel('klopf' + (1 + Math.floor(Math.random() * 3)), { laut, tempo: 0.84 + Math.random() * 0.12, pan: x / rand * 0.7 })
+  // das kommt von hinter der wand. da ist aber nix
+  if (innen) ton.spiel('innen', { laut: 0.9, tempo: 0.8 + Math.random() * 0.1, pan: x / rand * 0.5 })
+  else ton.spiel('klopf' + (1 + Math.floor(Math.random() * 3)), { laut, tempo: 0.84 + Math.random() * 0.12, pan: x / rand * 0.7 })
   for (let i = 0; i < 3; i++) rauch.los(x + (Math.random() - 0.5) * 1.6, y + (Math.random() - 0.5), WAND + 0.6, 0.6 + Math.random() * 0.5, 0.42, 1)
-  zuck = Math.max(zuck, 0.1)
+  zuck = Math.max(zuck, innen ? 0.6 : 0.1)
   if (!l) return
   flagge(l)          // schon mal laden
   let k = klopfer.find(k => t > k.bis)
@@ -521,10 +570,10 @@ try {
   if (!localStorage.warda) { localStorage.warda = '1'; zettel.hidden = false }
 } catch {}
 
-function handMalen(sek) {
+function handMalen(sek, nimm) {
   const zu = sek > 0
-  const wort = !zu && an && !kannKlicken      // wer noch nie geklickt hat kriegts dazugeschrieben
-  hand.mal(zu ? 'z' + uhr(sek) : wort ? 'w' : 'h', (x, b, h) => {
+  const wort = nimm || (!zu && an && !kannKlicken ? 'click!' : '')      // wer noch nie geklickt hat kriegts dazugeschrieben
+  hand.mal(zu ? 'z' + uhr(sek) : wort ? 'w' + wort : 'h', (x, b, h) => {
     x.save()
     const k = zu ? 0.0031 : wort ? 0.0040 : 0.0046
     x.globalAlpha = zu ? 0.3 : 1
@@ -532,7 +581,7 @@ function handMalen(sek) {
     x.scale(k, -k)
     x.fill(HAND)
     x.restore()
-    if (wort) { x.font = '1.7px Franklin'; x.textAlign = 'center'; return x.fillText('click!', b / 2, 4.05) }
+    if (wort) { x.font = '1.7px Franklin'; x.textAlign = 'center'; return x.fillText(wort, b / 2, 4.05) }
     if (!zu) return
     x.font = '1.75px Franklin'; x.textAlign = 'center'
     x.fillText(uhr(sek), b / 2, 3.55)
@@ -558,15 +607,19 @@ function beschriften(w) {
   hand.m.rotation.z = 0
 
   if (bann) {
-    zeile(kopfzeile, bann.bis < 0 ? 'no autoclickers. ever.' : 'no autoclickers. back in', 0.98)
-    if (bann.bis < 0) zahl.m.visible = false
-    else grosseZahl(uhr(Math.max(0, bann.bis - jetzt()) / 1000), bann.bis - jetzt())
-    if (bann.bis > 0 && jetzt() > bann.bis + 800) location.reload()
-    unterzeile.m.visible = hand.m.visible = false
+    const u = t - bannAb, w = sturz() * (s?.d ?? 600), faellt = bannVon && u < 1.5
+    zeile(kopfzeile, faellt ? 'the internet’s candle goes out in' : bann.mal > 1 ? T.bann2 : T.bann1, faellt ? 1.06 : 1.45)
+    grosseZahl(faellt ? uhr(w, true) : '0:00', w)
+    handMalen(0, T.nimm)
+    hand.m.visible = !!oede && u > 4
+    // zuerst warum, dann die hand. die zwei haben nicht nebeneinander platz
+    zeile(unterzeile, T.warum, 0.92)
+    unterzeile.m.visible = !faellt && !hand.m.visible
+    if (bann.bis > 0 && jetzt() > bann.bis + 1500) location.reload()
   } else if (an) {
     zeile(kopfzeile, 'the internet’s candle goes out in', 1.06)
     grosseZahl(uhr(w * s.d, true), w * s.d)
-    if (t < absageBis) zeile(unterzeile, absage, 1.15)
+    if (t < absageBis) zeile(unterzeile, absage, 1.15, absageLand)
     else if (!kannKlicken) zeile(unterzeile, 'click the candle to keep it burning', 1.05)
     else zeile(unterzeile, 'time since last click  ' + uhr(Math.max(0, jetzt() - s.k) / 1000), 0.92, s.l)
     handMalen(Math.ceil(frei()))
@@ -630,14 +683,16 @@ ecke.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') gena
 ecke.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') genauer(!genau, 5000) })
 
 function ecken(w) {
-  if (performance.now() - letzteEcke < 200 || !s) return
+  if (performance.now() - letzteEcke < 200) return
+  if (bann) { icon(0); oede?.post.tick() }
+  if (bann || !s) return
   letzteEcke = performance.now()
   document.body.classList.toggle('aus', !an)
   document.body.classList.toggle('offline', !verbunden)
   links.textContent = an ? (genau ? 'Burning for ' + lang(jetzt() - s.g) : 'Burning since ' + seit(s.g)) : s.x.toLocaleString('en-US')
   rechts.textContent = s.n.toLocaleString('en-US')
   if (chronik.offen) { oben.textContent = an ? uhr(w * s.d, true) : `OUT ${uhr(Math.max(0, jetzt() - s.aus) / 1000)}`; chronik.tick() }
-  const titel = bann ? 'no autoclickers' : an ? `the internet’s candle (${uhr(w * s.d)})` : `the internet’s candle is gone (${uhr(Math.max(0, jetzt() - s.aus) / 1000)})`
+  const titel = an ? `the internet’s candle (${uhr(w * s.d)})` : `the internet’s candle is gone (${uhr(Math.max(0, jetzt() - s.aus) / 1000)})`
   if (document.title !== titel) { document.title = titel; $('#vorlesen').textContent = titel }
   icon(an ? Math.ceil(w * 9) : 0)
   const leer = !an && streichen.warten(jetzt())
@@ -689,6 +744,7 @@ groesse()
 const wackelig = (t, a) => Math.sin(t * 11.3 + a) * Math.sin(t * 7.1 + a * 2) * 0.6 + Math.sin(t * 3.1 + a * 5) * 0.4
 
 function bild(ms) {
+  if (oede?.laeuft) return oede.bild(ms)
   // wenn sie nur ruhig brennt reichen 30 bilder, spart akku
   const takt = an && sicht === 0 && blitz < 0.02 && zuck < 0.02 && !zeitung.m.visible && !rollt && Math.abs(luft) < 0.03 ? 1 / 30 : 1 / 60
   const echt = ms / 1000 - alt, dt = Math.min(0.05, Math.max(0.001, echt))
@@ -707,6 +763,8 @@ function bild(ms) {
   wSicht += wTempo * dt
   if (Math.abs(w - wSicht) < 0.0005 && Math.abs(wTempo) < 0.002) wSicht = w
   kerze.setz(wSicht)
+
+  if (bann && an && t - bannAb > 1.5) sterben()
 
   // flamme
   const p = (t - tod) / 0.98

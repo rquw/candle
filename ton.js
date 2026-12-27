@@ -1,4 +1,4 @@
-const NAMEN = 'kratz zuend zisch fauch aus tod schachtel holz blatt klatsch presse wumm taste flamme wind fern1 fern2 fern3 klopf1 klopf2 klopf3 tick1 tick2'.split(' ')
+const NAMEN = 'kratz zuend zisch fauch aus tod schachtel holz blatt klatsch presse wumm taste flamme wind fern1 fern2 fern3 klopf1 klopf2 klopf3 innen tick1 tick2'.split(' ')
 const klemm = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 
 export function bauTon(lade) {
@@ -72,6 +72,8 @@ export function bauTon(lade) {
 
   return {
     auf,
+    get kontext() { return c },
+    get ausgang() { return haupt },
     get stumm() { return stumm },
     umschalten() {
       stumm = !stumm

@@ -178,7 +178,7 @@ function fensterBild() {
 
 // ---------------------------------------------------------------- wachs
 
-function bauKerze() {
+export function bauKerze() {
   const gruppe = new THREE.Group()
   const RU = 80, SE = 60, OB = 9
   const n = (RU + 1) * (SE + 1 + OB)
