@@ -583,7 +583,7 @@ function beschriften(w) {
     if (streichen.modus === 'geist') zeile(kopfzeile, 'SOMEONE HAS FIRE', 1.5, feuerLand)
     else zeile(kopfzeile, 'OUT SINCE ' + wann(s.aus - versatz), 1.5)
     grosseZahl(uhr(Math.max(0, jetzt() - s.aus) / 1000), jetzt() - s.aus)
-    if (s.c) zeile(unterzeile, s.c > 1 ? `one of the last ${s.c.toLocaleString('en-US')} matches works` : 'the next good strike lights it', 1.15)
+    if (s.c) zeile(unterzeile, s.c > 1 ? `one of the last ${s.c.toLocaleString('en-US')} matches works` : 'the next strike lights it', 1.15)
     hand.m.visible = false
   }
 
