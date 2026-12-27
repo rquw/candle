@@ -14,6 +14,7 @@ export function bauPost({ schick, bann, jetzt, uhr, ton, raus, zu, auf, klang })
   const grob = !matchMedia('(any-pointer: fine)').matches
   const zeit = el('b'), frist = el('div', '', bild(UHR), zeit)
   frist.id = 'frist'
+  frist.hidden = !(bann.bis > 0)       // für immer hat keine uhr
   const knopf = el('button', '', bild(POST))
   knopf.id = 'post'
   knopf.ariaLabel = 'write to the keeper'

@@ -507,7 +507,7 @@ export const ORTE = {
 
   irr(W) {
     const { stoffe, form, tafel, sp, K, klang, bann, lampen, ding } = W
-    const G = new THREE.Group(), h = new Haufen(stoffe), n = 7 + 2 * Math.min(2, Math.max(0, bann.mal - 1)), Z = 2.1, H = 2.7, HX = n * Z / 2
+    const G = new THREE.Group(), h = new Haufen(stoffe), n = 7, Z = 2.1, H = 2.7, HX = n * Z / 2
     const w = wuerfel(Math.floor(W.jetzt() / 864e5) * 13 + n)        // jeden tag ein anderes, aber für alle dasselbe
     const X = i => (i + 0.5) * Z - HX, Zz = j => -(j + 0.5) * Z, id = (i, j) => j * n + i, start = [n >> 1, 0]
     const R = new Set(), O_ = new Set()          // wände rechts und oben von der zelle
