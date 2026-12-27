@@ -1,5 +1,5 @@
 // die vier orte: der saal, der gang, das labyrinth und das feld bis zur rückwand
-import { THREE, klemm, mix, weich, Haufen, wuerfel, mondfleck, schein } from './bau.js'
+import { THREE, klemm, mix, weich, Haufen, wuerfel, mondfleck, schein, briefkasten } from './bau.js'
 import { zeitungMalen, dauerWort } from '../zeitung.js'
 import { motte } from '../schachtel.js'
 import { HAND } from '../schild.js'
@@ -75,7 +75,7 @@ export const ORTE = {
     h.kasten('holz', -0.79, 0, L - 0.03, -0.7, 2.29, L + 0.13).kasten('holz', 0.7, 0, L - 0.03, 0.79, 2.29, L + 0.13).kasten('holz', -0.7, 2.2, L - 0.03, 0.7, 2.29, L + 0.13)
     h.kasten('nix', -1.6, -0.1, L + 1.1, 1.6, 3, L + 1.2, { seiten: 'h' }).kasten('putz', -0.8, 0, L + 0.1, -0.7, 2.2, L + 1.1, { seiten: 'r', fest: true }).kasten('putz', 0.7, 0, L + 0.1, 0.8, 2.2, L + 1.1, { seiten: 'l', fest: true })
     // der tisch
-    h.kasten('holz', -0.75, 0.7, 0.02, 0.75, 0.74, 1.1, { fest: true })
+    h.kasten('holz', -0.75, 0.7, 0.02, 0.75, 0.74, 1.1).sperre(-0.75, 0.02, 0.75, 1.1, true)
     for (const x of [-0.7, 0.64]) for (const z of [0.07, 0.98]) h.kasten('holz', x, 0, z, x + 0.06, 0.7, z + 0.06)
     for (const y of [0.02]) for (const x of [-B, B - 0.02]) h.kasten('holz', x, y, 0, x + 0.02, 0.16, L)
 
@@ -99,7 +99,37 @@ export const ORTE = {
     const deiner = { x: 0.62, z: 1.95, w: Math.PI - 0.7, besetzt: false, deiner: true }
     sitze.push(deiner)
     h.sperre(0.42, 1.75, 0.82, 2.15, true)
+    // wer sich entschuldigen will. hängt genau dort wo man als erstes hinschaut
+    const KX = 1.75, KZ = 3.6, KW = Math.atan2(-1.55, -2), kasten = briefkasten(stoffe, tafel)
+    kasten.g.position.set(KX, 0, KZ)
+    kasten.g.rotation.y = KW
+    h.sperre(KX - 0.2, KZ - 0.2, KX + 0.2, KZ + 0.2, true)
+    // an der wand dahinter, lesen kann man es nur solang die birne brennt
+    const sorry = tafel(3, 0.8, zeilen(TX.kasten, [0.6]), { leucht: 0 })
+    sorry.rotation.y = -Math.PI / 2
+    sorry.position.set(B - 0.004, 2.05, 3.5)
+    G.add(kasten.g, sorry)
+    Object.assign(lampen[1], { distance: 9, decay: 1.3 })
+    lampen[1].color.set(0xffb768)
+    lampen[1].position.set(KX + Math.sin(KW) * 0.34, 2.05, KZ + Math.cos(KW) * 0.34)
     h.bauen(G)
+
+    // beim zweiten mal geht es da hinten nimmer weiter
+    const ewig = bann.bis < 0, latte = stoffe.brett.clone()
+    if (ewig) {
+      latte.color.multiplyScalar(2.1)
+      h.sperre(-1, L - 0.2, 1, L)
+      ;[[0.52, 0.13, 1.8], [1.02, -0.1, 1.95], [1.42, 0.05, 1.7], [1.86, -0.17, 1.86]].forEach(([y, w, l], i) => {
+        const g = new THREE.Group()
+        netz(new THREE.BoxGeometry(l, 0.17, 0.03), latte, g)
+        for (const s of [-1, 1]) for (const o of [-0.04, 0.045]) netz(new THREE.SphereGeometry(0.011, 8, 6), stoffe.eisen, g, s * (l / 2 - 0.09 - o * 0.4), o, -0.016)
+        g.position.set(w * 0.4, y, L - 0.045 - i % 2 * 0.03); g.rotation.z = w
+        G.add(g)
+      })
+      const zu = tafel(1.8, 0.5, zeilen(TX.zu, [0.4]))
+      zu.position.set(0, 2.72, L - 0.004); zu.rotation.y = Math.PI
+      G.add(zu)
+    }
     const stuehle = viele(form.sessel, stoffe.holz, sitze.length, G), figuren = menge(W, 'sitz', 42, G)
     // für jeden der grad auf der echten seite ist sitzt da einer
     const reihe = sitze.slice(0, -1).map((s, i) => [i === 25 ? -1 : w(), s]).sort((a, b) => a[0] - b[0]).map(q => q[1])
@@ -115,7 +145,7 @@ export const ORTE = {
     const sperren = h.sperren, T = [tuer(W, G, sperren, { x: -0.7, z: L + 0.05, w: 0, breit: 0.7, hoch: 2.2, auf: -1.5 }), tuer(W, G, sperren, { x: 0.7, z: L + 0.05, w: Math.PI, breit: 0.7, hoch: 2.2, auf: 1.5 })]
     const atmen = klang.schleife('viele', { ort: [0, 1.2, 9], ref: 3, roll: 0.8 })
     const ab = W.t
-    let stuhlUhr = 0, gedreht = 0, erschrocken = false, leuteAlt = -1, atemUhr = 0
+    let birneUhr = W.t + 4, birneAus = 0, stuhlUhr = 0, gedreht = 0, erschrocken = false, leuteAlt = -1, atemUhr = 0
     K.hell(1.5)
 
     // man darf sich auch hinsetzen. dann ist man halt einer von ihnen
@@ -144,7 +174,7 @@ export const ORTE = {
         if (u > 5.6 && (W.will || sitz.klick)) {
           // aufstehen. sie stehen schon
           sitz.auf = t; sitz.s = 0
-          rundum([[-0.8, 2.25], [-0.4, 3.05], [0.42, 3.4], [1.25, 3.2], [1.95, 2.55], [2.2, 1.7], [-1.35, 3], [-0.25, 4.1], [0.85, 4.25], [1.85, 3.95], [2.75, 3.1], [-1.5, 1.9]].map(([x, z]) => ({ x, z, w: Math.atan2(0.6 - x, 1.9 - z) })))
+          rundum([[-0.8, 2.25], [-0.4, 3.05], [0.42, 3.4], [1.12, 2.9], [1.95, 2.5], [2.2, 1.7], [-1.35, 3], [-0.25, 4.1], [0.9, 4.1], [2.75, 3.1], [2.6, 2.3], [-1.5, 1.9]].map(([x, z]) => ({ x, z, w: Math.atan2(0.6 - x, 1.9 - z) })))
           satz.mal(zeilen(TX.dreh, [0.15])); null0.mal([['', 0.4]])
           Object.assign(W.decke, { ziel: 0, mond: 0, wer: 0 })
           klang.stille(12, 3)
@@ -166,7 +196,9 @@ export const ORTE = {
       danach(2, sitz.bis + 1.9, () => { sitz = null; satz.mal([['', 0.15]]); O.schauen = false; O.angst = 0.25; sp.frei = true; atmen.ort(0, 1.2, 9) })
     }
 
+    const beimKasten = () => W.abstand(KX, KZ) < 1.8 && W.winkel(KX, KZ) < 0.55
     const O = {
+      ende() { kasten.weg(); latte.dispose(); W.zeig(false) },
       gruppe: G, sperren, start: { x: 0, z: 0.72, gier: 0 }, hall: [3.2, 0.55], selber: true, loops: [atmen, stoffL], boden: 'd', nacht: 0.05, drohn: 0.55, fluestern: 0, nachhall: 0.35, hell: 3.4, nebel: 0.04,
       tick(dt, t) {
         // aufstehen
@@ -180,6 +212,10 @@ export const ORTE = {
           if (u > 1.7 && !O.aus) { O.aus = true; K.aus(1.6) }
         } else if (!sp.frei && !O.los) { O.los = sp.frei = true; O.fov = undefined }
         O.hell = sitz?.auf ? 4.5 : mix(3.4, 9, weich(1, 4.5, u))
+        // die birne hat einen wackler. und wenn du dich hinsetzt geht sie ganz aus
+        if (t > birneUhr) { birneAus = t + 0.08 + Math.random() * 0.14; birneUhr = t + 5 + Math.random() * 12; if (!sitz) klang.spiel('knacks', { ort: [KX, 2.1, KZ], laut: 0.5, tempo: 1.7, hallig: 0.8 }) }
+        lampen[1].intensity = 2.5 * kasten.tick(dt, sitz ? 0 : t < birneAus ? 0.1 : 1, bann.brief === 2)
+        W.zeig(!sitz && beimKasten())
         if (sitz) return sitzen(t, dt)
         if (Math.abs(sp.weg - gemalt) > 0.4) { gemalt = sp.weg; figuren(sitze.filter(s => s.besetzt)) }
 
@@ -208,13 +244,15 @@ export const ORTE = {
         const p = Math.max(1, W.welt.n)
         if (p !== leuteAlt) { leuteAlt = p; leute.mal(zeilen(p === 1 ? TX.saalEiner : TX.saalViele, [0.3], { zahl: nullen(p) })) }
 
-        if (sp.z > L - 2.7) for (const q of T) q.auf(0.42, q === T[0] ? 1 : 0)
+        if (ewig && !O.klopfte && sp.z > L - 2) { O.klopfte = true; for (const q of [0, 0.55, 1.1]) klang.spiel('poch', { ort: [0, 1.3, L + 0.3], laut: 2.4, tempo: 0.84, in: 0.6 + q, hallig: 0.9 }) }
+        if (!ewig && sp.z > L - 2.7) for (const q of T) q.auf(0.42, q === T[0] ? 1 : 0)
         for (const q of T) q.tick(dt)
         if (sp.z > L + 0.55) { W.stufe(1); W.runde = 1; W.gehZu('gang', { gier: Math.PI }) }
       },
       // unter ein tuch schauen ist keine gute idee
       klick() {
         if (sitz) { sitz.klick = W.t > sitz.ab + 5.6; return true }
+        if (beimKasten()) { W.brief(); return true }
         if (!sass && !deiner.besetzt && W.abstand(deiner.x, deiner.z) < 1.25 && W.winkel(deiner.x, deiner.z) < 0.6) {
           sass = true
           sitz = { ab: W.t, x: sp.x, z: sp.z, g: sp.gier, n: sp.nick, s: 0 }

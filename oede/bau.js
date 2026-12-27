@@ -203,6 +203,71 @@ export function bauTafeln(poren) {
   }
 }
 
+// ---- der briefkasten. gelb wie bei uns, und die einzige lampe weit und breit ----
+
+export function briefkasten(stoffe, tafel) {
+  const g = new THREE.Group(), w = wuerfel(61), weg = []
+  const da = (geo, stoff, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, zu = g) => { const m = new THREE.Mesh(geo, stoff); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; zu.add(m); return m }
+  const neu = o => { const m = new THREE.MeshStandardMaterial({ dithering: true, ...o }); weg.push(m); return m }
+  const lack = neu({ map: stoffe.eisen.map, color: new THREE.Color(2.1, 1.28, 0.1), roughness: 0.5, metalness: 0.05 }), rot = neu({ color: 0xb01f12, roughness: 0.5 }), schwarz = neu({ color: 0x0b0908, roughness: 0.9 })
+
+  const b = 0.19, tief = 0.24, form = new THREE.Shape()
+  form.moveTo(-b, 0); form.lineTo(b, 0); form.lineTo(b, 0.34); form.absarc(0, 0.34, b, 0, Math.PI, false); form.lineTo(-b, 0)
+  da(new THREE.ExtrudeGeometry(form, { depth: tief, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 3, curveSegments: 22 }), lack, 0, 1.02, -tief / 2)
+  da(new THREE.CylinderGeometry(0.034, 0.04, 1.02, 14), stoffe.eisen, 0, 0.51, 0)
+  da(new THREE.CylinderGeometry(0.15, 0.17, 0.03, 22), stoffe.eisen, 0, 0.015, 0)
+  // schlitz mit dacherl
+  da(new THREE.BoxGeometry(0.25, 0.03, 0.012), schwarz, 0, 1.375, 0.133)
+  da(new THREE.BoxGeometry(0.29, 0.01, 0.066), lack, 0, 1.41, 0.155, 0.42)
+  da(new THREE.CylinderGeometry(0.011, 0.011, 0.02, 12), stoffe.eisen, 0.13, 1.1, 0.136, Math.PI / 2)
+
+  // kuvert drauf und kuverts die nimmer reinpassen
+  const kuvert = (x, bb, hh, d) => { x.lineWidth = d; x.lineJoin = 'round'; x.strokeRect(d, d, bb - 2 * d, hh - 2 * d); x.beginPath(); x.moveTo(d, d); x.lineTo(bb / 2, hh * 0.6); x.lineTo(bb - d, d); x.stroke() }
+  const bild = tafel(0.22, 0.15, (x, bb, hh) => kuvert(x, bb, hh, 0.014), { alt: 0.3, px: 900, farbe: 0x1a1007, leucht: 0 })
+  bild.position.set(0, 1.19, 0.1335)
+  g.add(bild)
+  const [c, x] = leinen(256, 148)
+  x.fillStyle = '#d9cfb4'; x.fillRect(0, 0, 256, 148)
+  x.strokeStyle = '#8f8468'
+  kuvert(x, 256, 148, 3)
+  const papier = new THREE.CanvasTexture(c)
+  papier.colorSpace = THREE.SRGBColorSpace
+  const brief = neu({ map: papier, roughness: 0.95, side: THREE.DoubleSide }), blatt = new THREE.PlaneGeometry(0.2, 0.116)
+  da(blatt, brief, 0.03, 1.385, 0.19, -1.05, 0.05, 0.1)
+  da(blatt, brief, -0.04, 1.395, 0.18, -0.9, -0.1, -0.13)
+  for (let i = 0; i < 9; i++) { const a = w() * 6.28, r = 0.22 + w() * 0.42; da(blatt, brief, Math.cos(a) * r, 0.006 + i * 0.0015, Math.sin(a) * r, -Math.PI / 2 + (w() - 0.5) * 0.05, 0, w() * 6.28) }
+
+  // das fahndl geht rauf wenn er geantwortet hat
+  const fahne = new THREE.Group()
+  fahne.position.set(b + 0.022, 1.2, -0.03)
+  fahne.rotation.x = -Math.PI / 2
+  da(new THREE.BoxGeometry(0.01, 0.2, 0.012), rot, 0, 0.09, 0, 0, 0, 0, fahne); da(new THREE.BoxGeometry(0.01, 0.07, 0.1), rot, 0, 0.165, 0.045, 0, 0, 0, fahne)
+  g.add(fahne)
+
+  // nackte glühbirne an einem langen kabel
+  const draht = new THREE.MeshBasicMaterial({ fog: false }), licht = schein(0xffb964, 1.5, 0)
+  weg.push(draht)
+  da(new THREE.CylinderGeometry(0.004, 0.004, 2.8, 5), schwarz, 0, 3.62, 0.3)
+  da(new THREE.CylinderGeometry(0.018, 0.02, 0.06, 12), schwarz, 0, 2.21, 0.3)
+  const birne = da(new THREE.SphereGeometry(0.036, 16, 12).scale(1, 1.2, 1), draht, 0, 2.15, 0.3)
+  birne.castShadow = false
+  licht.position.copy(birne.position)
+  g.add(licht)
+
+  let k = 0
+  return {
+    g,
+    tick(dt, hell, oben) {
+      k += (hell - k) * (1 - Math.exp(-dt * 38))
+      draht.color.setRGB(0.06 + 5 * k, 0.05 + 3.1 * k, 0.04 + 1.3 * k)
+      licht.material.opacity = 0.55 * k
+      fahne.rotation.x += ((oben ? 0 : -Math.PI / 2) - fahne.rotation.x) * (1 - Math.exp(-dt * 5))
+      return k
+    },
+    weg() { weg.forEach(m => m.dispose()); papier.dispose() }
+  }
+}
+
 // ---- mondlicht durch ein fenster. wer = da steht einer davor ----
 
 export function mondfleck(wer) {

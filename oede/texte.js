@@ -14,6 +14,8 @@ export const T = {
   bleib: 'you can stay',
   dreh: 'turn around',
   platz: 'someone took your seat',
+  kasten: 'say sorry',
+  zu: 'closed',
 
   // der gang, fünf runden
   gang1an: 'the real one goes out in / {zeit} / it’s doing fine without you',
@@ -56,6 +58,7 @@ export const T = {
   briefWeg2: 'he sleeps sometimes.',
   briefNein: 'no.',
   briefNein2: 'he read it twice.',
+  briefMorgen: 'you can write again tomorrow.',
   briefJa: 'you can go',
   briefJa2: 'don’t do it again',
 

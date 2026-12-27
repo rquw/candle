@@ -28,6 +28,9 @@
 .druck .finger { width: 44px; height: 44px; border: 2px solid; border-radius: 50%; animation: tupfen 1.4s infinite }
 @keyframes glosen { 50% { opacity: .15 } }
 @keyframes tupfen { 30% { transform: scale(.72); background: #f3e6cb66 } 60% { transform: none } }
+#nah { position: fixed; z-index: 3; left: 0; right: 0; bottom: 13vh; justify-content: center; color: #f3e6cb; pointer-events: none; opacity: 0; transition: opacity .25s }
+#nah.da { opacity: 1 }
+#nah svg:last-child { width: 40px; height: 40px }
 .daumen { position: relative; width: 84px; height: 84px; display: grid; place-items: center }
 .daumen svg { position: absolute; inset: 0; width: 84px; height: 84px; opacity: .6 }
 .daumen i { width: 34px; height: 34px; border-radius: 50%; background: #f3e6cb }
@@ -41,7 +44,7 @@
 #brief textarea { display: block; width: 100%; border: 0; border-radius: 0; background: repeating-linear-gradient(transparent 0 28px, #1b171344 28px 29px); color: inherit; font: 20px/29px Text, serif; resize: none; outline: 0; padding: 0; -webkit-user-select: text; user-select: text }
 #brief p { font-size: 15px; line-height: 1.35; margin: 14px 64px 0 0 }
 #brief .antwort textarea, #brief .antwort .ab { display: none }
-#brief .antwort p { font-size: 21px; margin: 6px 0 0 }
+#brief .antwort p { font-size: 21px; margin: 6px 0 0; white-space: pre-line }
 #brief button { position: absolute; border: 0; cursor: pointer; padding: 10px; background: none; color: inherit }
 #brief .weg { right: 4px; top: 4px }
 #brief .ab { right: 24px; bottom: 24px; background: #1b1713; color: #ddd3ba }

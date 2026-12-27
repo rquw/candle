@@ -24,9 +24,12 @@ export function bauPost({ schick, bann, jetzt, uhr, ton, raus, zu, auf, klang })
   // wasd und maus, am handy zwei daumen. verschwindet sobald mans verstanden hat
   const taste = t => el('i', '', t)
   const gehen = grob ? el('div', 'daumen', el('i'), bild('M12 2 8.500 5.500h7zM12 22l3.500-3.500h-7zM2 12l3.500 3.500v-7zM22 12l-3.500-3.500v7z')) : el('div', 'wasd', taste('W'), taste('A'), taste('S'), taste('D'))
-  const druck = el('div', 'druck', grob ? el('i', 'finger') : bild(['M12 1.500C8.100 1.500 5 4.600 5 8.500v7c0 3.900 3.100 7 7 7s7-3.100 7-7v-7c0-3.900-3.100-7-7-7zm0 2c2.800 0 5 2.200 5 5v7a5 5 0 0 1-10 0v-7c0-2.800 2.200-5 5-5z', 'M11.200 3.700v6.600H7V8.500c0-2.500 1.800-4.500 4.200-4.800z']), bild('M12.6 1.5c.9 4.3 5.9 7.2 5.9 12.6a6.5 6.5 0 0 1-13 0c0-3 1.6-4.6 2.700-6.500.5 1.500 1.100 2.300 2 2.800-.3-3.500.4-6.500 2.400-8.900z', 'flamme'))
+  const klicken = () => grob ? el('i', 'finger') : bild(['M12 1.500C8.100 1.500 5 4.600 5 8.500v7c0 3.900 3.100 7 7 7s7-3.100 7-7v-7c0-3.900-3.100-7-7-7zm0 2c2.800 0 5 2.200 5 5v7a5 5 0 0 1-10 0v-7c0-2.800 2.200-5 5-5z', 'M11.200 3.700v6.600H7V8.500c0-2.500 1.800-4.500 4.200-4.800z'])
+  const druck = el('div', 'druck', klicken(), bild('M12.6 1.5c.9 4.3 5.9 7.2 5.9 12.6a6.5 6.5 0 0 1-13 0c0-3 1.6-4.6 2.700-6.500.5 1.500 1.100 2.300 2 2.800-.3-3.500.4-6.500 2.400-8.900z', 'flamme'))
   const tipps = el('div', '', gehen, druck)
   tipps.id = 'tipps'
+  const nah = el('div', 'druck', klicken(), bild(POST))       // steht vor dem briefkasten
+  nah.id = 'nah'
   const knubbel = el('div', '', el('i'))
   knubbel.id = 'stick'
 
@@ -36,20 +39,22 @@ export function bauPost({ schick, bann, jetzt, uhr, ton, raus, zu, auf, klang })
   const blatt = el('form', '', weg, kopf, feld, was, ab), brief = el('div', '', blatt)
   brief.id = 'brief'
   brief.hidden = true
-  document.body.append(frist, knopf, warnung, tipps, knubbel, brief)
+  document.body.append(frist, knopf, warnung, tipps, nah, knubbel, brief)
 
   let offen = false, frei = null
   function malen() {
     const st = bann.brief ?? -1, x = bann.antwort || ''
     blatt.className = frei ? 'antwort' : st < 0 ? '' : 'antwort'
     kopf.textContent = frei ? T.briefJa : st < 0 ? T.brief : st === 0 ? T.briefWeg : T.briefNein
-    was.textContent = frei ? frei.x || T.briefJa2 : st < 0 ? T.briefWas : st === 0 ? T.briefWeg2 : x || T.briefNein2
+    was.textContent = frei ? frei.x || T.briefJa2 : st < 0 ? T.briefWas : st === 0 ? T.briefWeg2 : (x || T.briefNein2) + (bann.bis < 0 ? '\n\n' + T.briefMorgen : '')
   }
   function zeigen(an) {
     if (offen === an) return
     offen = an
     brief.hidden = !an
     malen()
+    // am handy kommt nach dem antippen noch ein klick hinterher, der soll nicht gleich wieder zumachen
+    if (an) { brief.style.pointerEvents = 'none'; setTimeout(() => brief.style.pointerEvents = '', 350) }
     if (an) { auf(); klang()?.spiel('knacks', { laut: 0.5 }); if ((bann.brief ?? -1) < 0 && !grob) feld.focus() }
     else if (frei) raus('brief')
     else zu()
@@ -70,6 +75,8 @@ export function bauPost({ schick, bann, jetzt, uhr, ton, raus, zu, auf, klang })
     los() { warnung.remove(); tipps.classList.add('da'); setTimeout(() => tipps.classList.remove('da'), 26000) },
     gelernt(n) { if (gelernt.has(n)) return; gelernt.add(n); (n === 'klick' ? druck : gehen).classList.add('weg') },
     neu() { if (offen) malen() },
+    nah(an) { nah.classList.toggle('da', an && !offen) },
+    schreiben() { zeigen(true) },
     stick(x, y, a, b) {
       knubbel.classList.toggle('da', x != null)
       if (x == null) return

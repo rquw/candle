@@ -137,6 +137,7 @@ export async function bauBanlands({ S, r, leinwand, ton, schick, lade, poren, je
     hinter(weit = 1.2, seite = 0) { return [sp.x + Math.sin(sp.gier) * weit + Math.cos(sp.gier) * seite, 1.6, sp.z + Math.cos(sp.gier) * weit - Math.sin(sp.gier) * seite] },
     spaeter(sek, f) { plan.push({ t: this.t + sek, f, ort: this.ort }) },
     stufe(n) { soll = Math.max(soll, n); schick('stufe', n) },
+    brief: () => post.schreiben(), zeig: an => post.nah(an),
     gehZu, gefangen, heimgehen, raus
   }
   let plan = [], soll = bann.stufe || 0, ist = bann.stufe || 0, stufeUhr = 0, laeuft = false, schwarz = 1, schwarzZiel = 1, glut = 0, loch = 0
@@ -303,14 +304,14 @@ export async function bauBanlands({ S, r, leinwand, ton, schick, lade, poren, je
       return
     }
     leinwand.setPointerCapture(e.pointerId)
-    if (e.clientX < innerWidth * 0.46 && stick.id === null) { Object.assign(stick, { id: e.pointerId, x: e.clientX, y: e.clientY, vx: 0, vy: 0 }); post.stick(e.clientX, e.clientY, 0, 0) }
+    if (e.clientX < innerWidth * 0.46 && stick.id === null) { Object.assign(stick, { id: e.pointerId, x: e.clientX, y: e.clientY, vx: 0, vy: 0, ab: e.timeStamp, weg: 0 }); post.stick(e.clientX, e.clientY, 0, 0) }
     else if (dreh.id === null) Object.assign(dreh, { id: e.pointerId, x: e.clientX, y: e.clientY, ab: e.timeStamp, weg: 0 })
   })
   leinwand.addEventListener('pointermove', e => {
     if (!laeuft) return
     if (e.pointerId === stick.id) {
       const dx = e.clientX - stick.x, dy = e.clientY - stick.y, l = Math.hypot(dx, dy) || 1, m = Math.min(1, l / 52)
-      stick.vx = dx / l * m; stick.vy = -dy / l * m
+      stick.vx = dx / l * m; stick.vy = -dy / l * m; stick.weg = Math.max(stick.weg, l)
       post.stick(stick.x, stick.y, stick.vx, stick.vy)
     } else if (e.pointerId === dreh.id && !gefangenMaus) {
       const dx = e.clientX - dreh.x, dy = e.clientY - dreh.y
@@ -319,8 +320,10 @@ export async function bauBanlands({ S, r, leinwand, ton, schick, lade, poren, je
     }
   })
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => {
-    if (e.pointerId === stick.id) { stick.id = null; stick.vx = stick.vy = 0; post.stick() }
-    if (e.pointerId === dreh.id) { dreh.id = null; if (laeuft && e.pointerType !== 'mouse' && e.timeStamp - dreh.ab < 260 && dreh.weg < 14) klick() }
+    // kurz antippen ist ein klick, egal mit welchem daumen
+    const kurz = d => laeuft && n === 'pointerup' && e.pointerType !== 'mouse' && e.timeStamp - d.ab < 260 && d.weg < 14
+    if (e.pointerId === stick.id) { stick.id = null; stick.vx = stick.vy = 0; post.stick(); if (kurz(stick)) klick() }
+    if (e.pointerId === dreh.id) { dreh.id = null; if (kurz(dreh)) klick() }
   })
 
   // jeder klick weckt die flamme. und jeder klick ist zu hören
@@ -339,6 +342,16 @@ export async function bauBanlands({ S, r, leinwand, ton, schick, lade, poren, je
       else if (W.t - K.blitz > 0.36) { K.blitz = W.t; K.kraft = 1; K.modus = 'aus'; K.bis = Math.max(K.bis, W.t + 1) }      // nie mehr als drei blitze in der sekunde
     }
     W.ort.gehoert?.(sp.x, sp.z)
+  }
+
+  // wie weit man von a nach b kommt, 0 bis 1
+  const LUFT = 0.26
+  function bisWand(s, a, b) {
+    if (a.x < s.x0 - 1.2 || a.x > s.x1 + 1.2 || a.z < s.z0 - 1.2 || a.z > s.z1 + 1.2) return 1
+    const x = b.x - a.x || 1e-6, z = b.z - a.z || 1e-6
+    const x0 = (s.x0 - LUFT - a.x) / x, x1 = (s.x1 + LUFT - a.x) / x, z0 = (s.z0 - LUFT - a.z) / z, z1 = (s.z1 + LUFT - a.z) / z
+    const rein = Math.max(Math.min(x0, x1), Math.min(z0, z1)), raus = Math.min(Math.max(x0, x1), Math.max(z0, z1))
+    return rein > raus || raus < 0 || rein > 1 ? 1 : Math.max(0, rein)
   }
 
   function bewegen(dt) {
@@ -542,8 +555,12 @@ export async function bauBanlands({ S, r, leinwand, ton, schick, lade, poren, je
     // und dasselbe licht in der welt
     licht.position.copy(w).multiplyScalar(1.15).add(fo.set(0, 0.05, 0)).applyQuaternion(kamera.quaternion).add(kamera.position)
     licht.position.x += wackel(t * 1.3, 2) * 0.012; licht.position.y += wackel(t * 1.1, 7) * 0.012
+    // knapp vor einer wand wär sie sonst schon dahinter und alles schwarz
+    let platz = 1
+    for (const s of W.ort.sperren) if (!s.niedrig && !s.offen) platz = Math.min(platz, bisWand(s, kamera.position, licht.position))
+    licht.position.x = mix(kamera.position.x, licht.position.x, platz); licht.position.z = mix(kamera.position.z, licht.position.z, platz)
     // steht das ding direkt vor einem ist es sonst nur ein weißer fleck
-    licht.intensity = kl * (W.ort.hell ?? 7) * (W.ding.da ? mix(0.3, 1, weich(0.8, 4, W.abstand(W.ding.x, W.ding.z))) : 1)
+    licht.intensity = kl * (W.ort.hell ?? 7) * mix(0.45, 1, platz) * (W.ding.da ? mix(0.3, 1, weich(0.8, 4, W.abstand(W.ding.x, W.ding.z))) : 1)
     if (W.ding.da) fuell.position.set(mix(sp.x, W.ding.x, 0.3), 1.8, mix(sp.z, W.ding.z, 0.3))
     fuell.intensity = W.ding.da ? kl * 0.55 : 0
     szene.fog.density += ((W.ort.nebel ?? 0.075) - szene.fog.density) * (1 - Math.exp(-dt * 3))
@@ -643,7 +660,7 @@ export async function bauBanlands({ S, r, leinwand, ton, schick, lade, poren, je
     laeuft = true
     document.body.classList.add('oede')
     post.los()
-    const s = soll
+    const s = bann.bis < 0 ? 0 : soll
     schwarz = 1
     naechster = { name: ['saal', 'gang', 'irr', 'feld', 'feld'][s], ab: 0, wie: s === 4 ? { start: { x: 0, z: -50, gier: 0 } } : {} }
   }
